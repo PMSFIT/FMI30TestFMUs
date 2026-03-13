@@ -25,7 +25,7 @@
     <Float64 name="Float64Output" valueReference="2" causality="output" variability="discrete" initial="exact" start="4"/>
     <Float64 name="Float64Constant" valueReference="3" causality="output" variability="constant" initial="exact" start="5"/>
     <Float64 name="Float64Parameter" valueReference="4" causality="parameter" variability="tunable" start="4"/>
-    <Float64 name="Float64CalculatedParameter" valueReference="5" causality="calculatedParameter" variability="tunable" initial="approx" start="20"/>
+    <Float64 name="Float64CalculatedParameter" valueReference="5" causality="calculatedParameter" variability="tunable" initial="calculated"/>
     <Float64 name="Partition1Input" valueReference="6" causality="input" variability="discrete" clocks="10" start="1"/>
     <Float64 name="Partition1Output" valueReference="7" causality="output" variability="discrete" clocks="10" initial="exact" start="2"/>
     <Float64 name="Partition2Input" valueReference="8" causality="input" variability="discrete" clocks="11" start="2"/>
