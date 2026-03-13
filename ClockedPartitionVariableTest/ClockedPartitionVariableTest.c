@@ -1,7 +1,7 @@
 /*
  * PMSF FMU Framework for FMI 3.0 Co-Simulation FMUs
  *
- * (C) 2016 -- 2025 PMSF IT Consulting Pierre R. Mai
+ * (C) 2016 -- 2026 PMSF IT Consulting Pierre R. Mai
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -115,6 +115,31 @@ void error_log(ClockedPartitionVariableTest component, const char* format, ...) 
     va_end(ap);
 }
 
+void warning_log(ClockedPartitionVariableTest component, const char* format, ...) {
+    va_list ap;
+    va_start(ap, format);
+    char buffer[1024];
+#ifdef _WIN32
+    vsnprintf_s(buffer, 1024, _TRUNCATE, format, ap);
+#else
+    vsnprintf(buffer, 1024, format, ap);
+    buffer[1023]='\0';
+#endif
+    if (component->loggingOn && component->functions.logMessage) {
+        size_t i;
+        int active = component->nCategories == 0;
+        for (i=0;i<component->nCategories;i++) {
+            if (0==strcmp("FMI",component->loggingCategories[i])) {
+                active = 1;
+                break;
+            }
+        }
+        if (active)
+            component->functions.logMessage(component->functions.instanceEnvironment,fmi3Warning,"FMI",buffer);
+    }
+    va_end(ap);
+}
+
 
 /*
  * Actual Core Content
@@ -189,6 +214,7 @@ fmi3Status doEnterInitializationMode(ClockedPartitionVariableTest component, fmi
 fmi3Status doExitInitializationMode(ClockedPartitionVariableTest component)
 {
     component->init_mode = fmi3False;
+    component->event_mode = component->eventModeUsed;
     return fmi3OK;
 }
 
@@ -491,19 +517,44 @@ FMI3_Export fmi3Status fmi3GetFloat64(fmi3Instance instance, const fmi3ValueRefe
     check_scalar_sizes();
     for (i = 0; i<nValueReferences; i++) {        
         checked_vr_idx(idx,i,FLOAT64);
-        if (valueReferences[i] == FMI_FLOAT64_PARTITION1OUTPUT_IDX) {
-            if (!myc->clock_vars[FMI_CLOCK_PARTITION1_IDX]) {
-                error_log(instance,"Illegal variable access to clocked variable Partition1Output without active Partition1Clock.");
-                return fmi3Error;
-            } else
-                doCalcPartition1(myc);
-        }
-        else if (valueReferences[i] == FMI_FLOAT64_PARTITION2OUTPUT_IDX) {
-            if (!myc->clock_vars[FMI_CLOCK_PARTITION2_IDX]) {
-                error_log(instance,"Illegal variable access to clocked variable Partition2Output without active Partition2Clock.");
-                return fmi3Error;
-            } else
-                doCalcPartition2(myc);
+        if (valueReferences[i] == FMI_FLOAT64_TIME_IDX) {
+            fmi_verbose_log(myc,"Accessed value for Time is %g.", myc->float64_vars[FMI_FLOAT64_TIME_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64INPUT_IDX) {
+            fmi_verbose_log(myc,"Accessed value for Float64Input is %g.", myc->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64OUTPUT_IDX) {
+            fmi_verbose_log(myc,"Accessed value for Float64Output is %g.", myc->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64CONSTANT_IDX) {
+            fmi_verbose_log(myc,"Accessed value for Float64Constant is %g.", myc->float64_vars[FMI_FLOAT64_FLOAT64CONSTANT_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64PARAMETER_IDX) {
+            fmi_verbose_log(myc,"Accessed value for Float64Parameter is %g.", myc->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX) {
+            fmi_verbose_log(myc,"Accessed value for Float64CalculatedParameter is %g.", myc->float64_vars[FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION1INPUT_IDX) {
+            if (!myc->clock_vars[FMI_CLOCK_PARTITION1_IDX] && !myc->init_mode) {
+                warning_log(instance,"Allowing illegal variable access to clocked variable Partition1Input without active Partition1Clock.");
+            }
+            fmi_verbose_log(myc,"Accessed value for Partition1Input is %g.", myc->float64_vars[FMI_FLOAT64_PARTITION1INPUT_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION1OUTPUT_IDX) {
+            if (!myc->clock_vars[FMI_CLOCK_PARTITION1_IDX] && !myc->init_mode) {
+                warning_log(instance,"Allowing illegal variable access to clocked variable Partition1Output without active Partition1Clock.");
+            }
+            fmi_verbose_log(myc,"Calculating value for Partition1Output due to access.");
+            doCalcPartition1(myc);
+            fmi_verbose_log(myc,"Accessed value for Partition1Output is %g.", myc->float64_vars[FMI_FLOAT64_PARTITION1OUTPUT_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION2INPUT_IDX) {
+            if (!myc->clock_vars[FMI_CLOCK_PARTITION2_IDX] && !myc->init_mode) {
+                warning_log(instance,"Allowing illegal variable access to clocked variable Partition2Input without active Partition2Clock.");
+            }
+            fmi_verbose_log(myc,"Accessed value for Partition2Input is %g.", myc->float64_vars[FMI_FLOAT64_PARTITION2INPUT_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION2OUTPUT_IDX) {
+            if (!myc->clock_vars[FMI_CLOCK_PARTITION2_IDX] && !myc->init_mode) {
+                warning_log(instance,"Allowing illegal variable access to clocked variable Partition2Output without active Partition2Clock.");
+            }
+            fmi_verbose_log(myc,"Calculating value for Partition2Output due to access.");
+            doCalcPartition2(myc);
+            fmi_verbose_log(myc,"Accessed value for Partition2Output is %g.", myc->float64_vars[FMI_FLOAT64_PARTITION2OUTPUT_IDX]);
+        } else {
+            fmi_verbose_log(myc,"Accessed value for variable with value reference %zu is %g.", valueReferences[i], myc->float64_vars[idx]);
         }
         values[i] = myc->float64_vars[idx];
     }
@@ -561,13 +612,37 @@ FMI3_Export fmi3Status fmi3SetFloat64(fmi3Instance instance, const fmi3ValueRefe
     check_scalar_sizes();
     for (i = 0; i<nValueReferences; i++) {
         checked_vr_idx(idx,i,FLOAT64);
-        if (valueReferences[i] == FMI_FLOAT64_PARTITION1INPUT_IDX && !myc->clock_vars[FMI_CLOCK_PARTITION1_IDX]) {
-            error_log(instance,"Illegal variable access to clocked variable Partition1Input without active Partition1Clock.");
+        if (valueReferences[i] == FMI_FLOAT64_TIME_IDX) {
+            error_log(instance,"Illegal attempt to set value for Time variable, which is read-only.");
             return fmi3Error;
-        }
-        else if (valueReferences[i] == FMI_FLOAT64_PARTITION2INPUT_IDX && !myc->clock_vars[FMI_CLOCK_PARTITION2_IDX]) {
-            error_log(instance,"Illegal variable access to clocked variable Partition2Input without active Partition2Clock.");
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64INPUT_IDX) {
+            fmi_verbose_log(myc,"Setting value for Float64Input to %g.", values[i]);
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64OUTPUT_IDX) {
+            error_log(instance,"Illegal attempt to set value for Float64Output variable, which is read-only.");
             return fmi3Error;
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64CONSTANT_IDX) {
+            error_log(instance,"Illegal attempt to set value for Float64Constant variable, which is read-only.");
+            return fmi3Error;
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64PARAMETER_IDX) {
+            fmi_verbose_log(myc,"Setting value for Float64Parameter to %g.", values[i]);
+        } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX) {
+            fmi_verbose_log(myc,"Setting value for Float64CalculatedParameter to %g, which will be overwritten by the next calculation step.", values[i]);
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION1INPUT_IDX) {
+            if (!myc->clock_vars[FMI_CLOCK_PARTITION1_IDX] && !myc->init_mode)
+                warning_log(instance,"Allowing illegal variable access to clocked variable Partition1Input without active Partition1Clock.");
+            fmi_verbose_log(myc,"Setting value for Partition1Input to %g.", values[i]);
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION1OUTPUT_IDX) {
+            error_log(instance,"Illegal attempt to set value for Partition1Output variable, which is read-only.");
+            return fmi3Error;
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION2INPUT_IDX) {
+            if (!myc->clock_vars[FMI_CLOCK_PARTITION2_IDX] && !myc->init_mode)
+                warning_log(instance,"Allowing illegal variable access to clocked variable Partition2Input without active Partition2Clock.");
+            fmi_verbose_log(myc,"Setting value for Partition2Input to %g.", values[i]);
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION2OUTPUT_IDX) {
+            error_log(instance,"Illegal attempt to set value for Partition2Output variable, which is read-only.");
+            return fmi3Error;
+        } else {
+            fmi_verbose_log(myc,"Setting value for variable with value reference %zu to %g.", valueReferences[i], values[i]);
         }
         myc->float64_vars[idx] = values[i];
         tuned |= (idx == FMI_FLOAT64_FLOAT64PARAMETER_IDX);
@@ -668,11 +743,13 @@ FMI3_Export fmi3Status fmi3UpdateDiscreteStates(fmi3Instance instance,
         return fmi3Error;
     }
     if (myc->clock_vars[FMI_CLOCK_PARTITION1_IDX]) {
+        fmi_verbose_log(myc,"Partition1Clock active, updating discrete states for active Partition1Clock, then deactivating.");
         doUpdatePartition1(myc);
         doDeactivatePartition1(myc);
         myc->clock_vars[FMI_CLOCK_PARTITION1_IDX] = fmi3False;
     }
     if (myc->clock_vars[FMI_CLOCK_PARTITION2_IDX]) {
+        fmi_verbose_log(myc,"Partition2Clock active, updating discrete states for active Partition2Clock, then deactivating.");
         doUpdatePartition2(myc);
         doDeactivatePartition2(myc);
         myc->clock_vars[FMI_CLOCK_PARTITION2_IDX] = fmi3False;
@@ -700,6 +777,11 @@ FMI3_Export fmi3Status fmi3GetClock(fmi3Instance instance,
     }
     for (i = 0; i<nValueReferences; i++) {
         checked_vr_idx(idx,i,CLOCK);
+        if (idx == FMI_CLOCK_PARTITION1_IDX) {
+            fmi_verbose_log(myc,"Accessed value for Partition1Clock is %s.", myc->clock_vars[FMI_CLOCK_PARTITION1_IDX] ? "true" : "false");
+        } else if (idx == FMI_CLOCK_PARTITION2_IDX) {
+            fmi_verbose_log(myc,"Accessed value for Partition2Clock is %s.", myc->clock_vars[FMI_CLOCK_PARTITION2_IDX] ? "true" : "false");
+        }
         values[i] = myc->clock_vars[idx];
         myc->clock_vars[idx] = fmi3False;
     }
@@ -721,18 +803,24 @@ FMI3_Export fmi3Status fmi3SetClock(fmi3Instance instance,
     for (i = 0; i<nValueReferences; i++) {
         checked_vr_idx(idx,i,CLOCK);
         if (idx == FMI_CLOCK_PARTITION1_IDX) {
+            fmi_verbose_log(myc,"Setting clock variable Partition1Clock to %s, was %s.", values[i] ? "true" : "false", myc->clock_vars[FMI_CLOCK_PARTITION1_IDX] ? "true" : "false");
             if (values[i] && !myc->clock_vars[FMI_CLOCK_PARTITION1_IDX]) {
+                fmi_verbose_log(myc,"Activating Partition1Clock.");
                 myc->clock_vars[idx] = values[i] ? fmi3True : fmi3False;
                 doActivatePartition1(myc);
             } else if (!values[i] && myc->clock_vars[FMI_CLOCK_PARTITION1_IDX]) {
+                fmi_verbose_log(myc,"Deactivating Partition1Clock.");
                 myc->clock_vars[idx] = values[i] ? fmi3True : fmi3False;
                 doDeactivatePartition1(myc);
             }
         } else if (idx == FMI_CLOCK_PARTITION2_IDX) {
+            fmi_verbose_log(myc,"Setting clock variable Partition2Clock to %s, was %s.", values[i] ? "true" : "false", myc->clock_vars[FMI_CLOCK_PARTITION2_IDX] ? "true" : "false");
             if (values[i] && !myc->clock_vars[FMI_CLOCK_PARTITION2_IDX]) {
+                fmi_verbose_log(myc,"Activating Partition2Clock.");
                 myc->clock_vars[idx] = values[i] ? fmi3True : fmi3False;
                 doActivatePartition2(myc);
             } else if (!values[i] && myc->clock_vars[FMI_CLOCK_PARTITION2_IDX]) {
+                fmi_verbose_log(myc,"Deactivating Partition2Clock.");
                 myc->clock_vars[idx] = values[i] ? fmi3True : fmi3False;
                 doDeactivatePartition2(myc);
             }
@@ -756,11 +844,13 @@ FMI3_Export fmi3Status fmi3GetIntervalDecimal(fmi3Instance instance,
     for (i = 0; i<nValueReferences; i++) {
         checked_vr_idx(idx,i,CLOCK);
         qualifiers[i] = fmi3IntervalUnchanged;
-        if (idx == FMI_CLOCK_PARTITION1_IDX)
+        if (idx == FMI_CLOCK_PARTITION1_IDX) {
+            fmi_verbose_log(myc,"Accessed interval for Partition1Clock is %g, qualifier is %s.", FMI_CLOCK_PARTITION1_INTERVAL, "fmi3IntervalUnchanged");
             intervals[i] = FMI_CLOCK_PARTITION1_INTERVAL;
-        else if (idx == FMI_CLOCK_PARTITION2_IDX)
+        } else if (idx == FMI_CLOCK_PARTITION2_IDX) {
+            fmi_verbose_log(myc,"Accessed interval for Partition2Clock is %g, qualifier is %s.", FMI_CLOCK_PARTITION2_INTERVAL, "fmi3IntervalUnchanged");
             intervals[i] = FMI_CLOCK_PARTITION2_INTERVAL;
-        else
+        } else
             return fmi3Error;
     }
     return fmi3OK;
@@ -776,11 +866,13 @@ FMI3_Export fmi3Status fmi3GetShiftDecimal(fmi3Instance instance,
     fmi_verbose_log(myc,"fmi3GetShiftDecimal(...)");
     for (i = 0; i<nValueReferences; i++) {
         checked_vr_idx(idx,i,CLOCK);
-        if (idx == FMI_CLOCK_PARTITION1_IDX)
+        if (idx == FMI_CLOCK_PARTITION1_IDX) {
+            fmi_verbose_log(myc,"Accessed shift for Partition1Clock is %g.", FMI_CLOCK_PARTITION1_SHIFT);
             shifts[i] = FMI_CLOCK_PARTITION1_SHIFT;
-        else if (idx == FMI_CLOCK_PARTITION2_IDX)
+        } else if (idx == FMI_CLOCK_PARTITION2_IDX) {
+            fmi_verbose_log(myc,"Accessed shift for Partition2Clock is %g.", FMI_CLOCK_PARTITION2_SHIFT);
             shifts[i] = FMI_CLOCK_PARTITION2_SHIFT;
-        else
+        } else
             return fmi3Error;
     }
     return fmi3OK;
@@ -896,7 +988,7 @@ FMI3_Export fmi3Instance fmi3InstantiateModelExchange(
     fmi3LogMessageCallback     logMessage)
 {
     if (loggingOn && logMessage)
-        logMessage(instanceEnvironment,fmi3Error,"FMI","Unsupported function fmi3InstantateModelExchange called!");
+        logMessage(instanceEnvironment,fmi3Error,"FMI","Unsupported function fmi3InstantiateModelExchange called!");
     return NULL;
 }
 
@@ -913,7 +1005,7 @@ FMI3_Export fmi3Instance fmi3InstantiateScheduledExecution(
     fmi3UnlockPreemptionCallback   unlockPreemption)
 {
     if (loggingOn && logMessage)
-        logMessage(instanceEnvironment,fmi3Error,"FMI","Unsupported function fmi3InstantateScheduledExecution called!");
+        logMessage(instanceEnvironment,fmi3Error,"FMI","Unsupported function fmi3InstantiateScheduledExecution called!");
     return NULL;
 }
 
@@ -954,24 +1046,4 @@ FMI3_Export fmi3Status fmi3GetNumberOfContinuousStates(fmi3Instance instance,
 
 FMI3_Export fmi3Status fmi3ActivateModelPartition(fmi3Instance instance,
                                                   fmi3ValueReference clockReference,
-                                                  fmi3Float64 activationTime)
-{
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
-    fmi3ValueReference idx;
-    fmi_verbose_log(myc,"fmi3ActivateModelPartition(%zu,%g)", clockReference, activationTime);
-    if (clockReference < FMI_CLOCK_BASE_VR)
-        return fmi3Error;
-    idx = clockReference - FMI_CLOCK_BASE_VR;
-    if (idx >= FMI_CLOCK_VARS)
-        return fmi3Error;
-
-    myc->last_time = activationTime;
-    myc->float64_vars[FMI_FLOAT64_TIME_IDX] = activationTime;
-    myc->clock_vars[idx] = fmi3True;
-    if (idx == FMI_CLOCK_PARTITION1_IDX)
-        myc->float64_vars[FMI_FLOAT64_PARTITION1OUTPUT_IDX] = 2.0 * myc->float64_vars[FMI_FLOAT64_PARTITION1INPUT_IDX];
-    else if (idx == FMI_CLOCK_PARTITION2_IDX)
-        myc->float64_vars[FMI_FLOAT64_PARTITION2OUTPUT_IDX] = 3.0 * myc->float64_vars[FMI_FLOAT64_PARTITION2INPUT_IDX];
-
-    return fmi3OK;
-}
+                                                  fmi3Float64 activationTime) unsupported(fmi3ActivateModelPartition)
