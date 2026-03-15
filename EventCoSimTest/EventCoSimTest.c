@@ -458,6 +458,10 @@ FMI3_Export fmi3Status fmi3GetFloat64(fmi3Instance instance, const fmi3ValueRefe
         } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64INPUT_IDX) {
             fmi_verbose_log(myc,"Accessed value for Float64Input is %g.", myc->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX]);
         } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64OUTPUT_IDX) {
+            if (myc->event_mode) {
+                fmi_verbose_log(myc,"Recalculating value for Float64Output in event mode.");
+                myc->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] = myc->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * myc->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
+            }
             fmi_verbose_log(myc,"Accessed value for Float64Output is %g.", myc->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX]);
         } else if (valueReferences[i] == FMI_FLOAT64_FLOAT64CONSTANT_IDX) {
             fmi_verbose_log(myc,"Accessed value for Float64Constant is %g.", myc->float64_vars[FMI_FLOAT64_FLOAT64CONSTANT_IDX]);
@@ -637,6 +641,10 @@ FMI3_Export fmi3Status fmi3UpdateDiscreteStates(fmi3Instance instance,
         return fmi3Error;
     }
 
+    doInitCalc(myc);
+    myc->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
+        myc->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * myc->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
+        
     myc->pending_event = fmi3False;
     *discreteStatesNeedUpdate = fmi3False;
     *terminateSimulation = fmi3False;
