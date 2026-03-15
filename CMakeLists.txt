@@ -51,7 +51,7 @@ endif()
 
 include_directories( fmi-standard/headers includes )
 add_subdirectory( SimpleVariableTest )
-add_subdirectory( ClockedPartitionVariableTest )
+add_subdirectory( ClockedPartitionTest )
 add_subdirectory( EventCoSimTest )
 add_subdirectory( SimpleArrayTest )
 add_subdirectory( DynamicArrayTest )

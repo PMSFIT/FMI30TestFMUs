@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(ClockedPartitionVariableTest)
+project(ClockedPartitionTest)
 set(FMU_MODEL_NAME "${PROJECT_NAME}")
 set(FMU_BCS_MODEL_IDENTIFIER "${FMU_MODEL_NAME}BCS")
 
@@ -27,7 +27,7 @@ endif()
 configure_file(buildDescription.in.xml buildDescription.xml @ONLY)
 configure_file(doc.in.html doc.html @ONLY)
 
-add_library(${FMU_BCS_MODEL_IDENTIFIER} SHARED ClockedPartitionVariableTest.c)
+add_library(${FMU_BCS_MODEL_IDENTIFIER} SHARED ClockedPartitionTest.c)
 set_target_properties(${FMU_BCS_MODEL_IDENTIFIER} PROPERTIES PREFIX "")
 target_compile_definitions(${FMU_BCS_MODEL_IDENTIFIER} PRIVATE "FMU_SHARED_OBJECT")
 target_compile_definitions(${FMU_BCS_MODEL_IDENTIFIER} PRIVATE "FMU_MODEL_IDENTIFIER=${FMU_BCS_MODEL_IDENTIFIER}")
@@ -57,7 +57,7 @@ add_custom_command(TARGET ${FMU_BCS_MODEL_IDENTIFIER}
 	COMMAND ${CMAKE_COMMAND} -E copy "${FMI30TestFMUs_SOURCE_DIR}/LICENSE" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/documentation/licenses/license.txt"
 	COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_BINARY_DIR}/buildDescription.xml" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/sources/buildDescription.xml"
 	COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_BINARY_DIR}/modelDescription.xml" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/modelDescription.xml"
-	COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/ClockedPartitionVariableTest.c" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/sources/ClockedPartitionVariableTest.c"
-	COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/ClockedPartitionVariableTest.h" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/sources/ClockedPartitionVariableTest.h"
+	COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/ClockedPartitionTest.c" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/sources/ClockedPartitionTest.c"
+	COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/ClockedPartitionTest.h" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/sources/ClockedPartitionTest.h"
 	COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${FMU_BCS_MODEL_IDENTIFIER}> "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/binaries/${FMI_BINARIES_PLATFORM}"
 	COMMAND ${CMAKE_COMMAND} -E chdir "${CMAKE_CURRENT_BINARY_DIR}/buildfmu" ${CMAKE_COMMAND} -E tar "cfv" "../${FMU_MODEL_NAME}.fmu" --format=zip "modelDescription.xml" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/documentation" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/sources" "${CMAKE_CURRENT_BINARY_DIR}/buildfmu/binaries/${FMI_BINARIES_PLATFORM}")

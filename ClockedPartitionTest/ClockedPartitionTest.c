@@ -8,7 +8,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-#include "ClockedPartitionVariableTest.h"
+#include "ClockedPartitionTest.h"
 #include "CommonUtil.h"
 
 /* Private File-based Logging just for Debugging */
@@ -25,7 +25,7 @@ void fmi_verbose_log_global(const char* format, ...)
     if (private_log_file == NULL)
         private_log_file = fopen(PRIVATE_LOG_PATH,"a");
     if (private_log_file != NULL) {
-        fprintf(private_log_file,"ClockedPartitionVariableTest::Global: ");
+        fprintf(private_log_file,"ClockedPartitionTest::Global: ");
         vfprintf(private_log_file, format, ap);
         fputc('\n',private_log_file);
         fflush(private_log_file);
@@ -34,7 +34,7 @@ void fmi_verbose_log_global(const char* format, ...)
 #endif
 }
 
-void internal_log(ClockedPartitionVariableTest component,const char* category, const char* format, va_list arg)
+void internal_log(ClockedPartitionTest component,const char* category, const char* format, va_list arg)
 {
 #if defined(PRIVATE_LOG_PATH) || defined(PUBLIC_LOGGING)
     char buffer[1024];
@@ -48,7 +48,7 @@ void internal_log(ClockedPartitionVariableTest component,const char* category, c
     if (private_log_file == NULL)
         private_log_file = fopen(PRIVATE_LOG_PATH,"a");
     if (private_log_file != NULL) {
-        fprintf(private_log_file,"ClockedPartitionVariableTest::%s<%p>: %s\n",component->instanceName,component,buffer);
+        fprintf(private_log_file,"ClockedPartitionTest::%s<%p>: %s\n",component->instanceName,component,buffer);
         fflush(private_log_file);
     }
 #endif
@@ -69,7 +69,7 @@ void internal_log(ClockedPartitionVariableTest component,const char* category, c
 #endif
 }
 
-void fmi_verbose_log(ClockedPartitionVariableTest component,const char* format, ...)
+void fmi_verbose_log(ClockedPartitionTest component,const char* format, ...)
 {
 #if defined(VERBOSE_FMI_LOGGING) && (defined(PRIVATE_LOG_PATH) || defined(PUBLIC_LOGGING))
     va_list ap;
@@ -80,7 +80,7 @@ void fmi_verbose_log(ClockedPartitionVariableTest component,const char* format, 
 }
 
 /* Normal Logging */
-void normal_log(ClockedPartitionVariableTest component, const char* category, const char* format, ...) {
+void normal_log(ClockedPartitionTest component, const char* category, const char* format, ...) {
 #if defined(PRIVATE_LOG_PATH) || defined(PUBLIC_LOGGING)
     va_list ap;
     va_start(ap, format);
@@ -90,7 +90,7 @@ void normal_log(ClockedPartitionVariableTest component, const char* category, co
 }
 
 /* Mandatory Error Logging */
-void error_log(ClockedPartitionVariableTest component, const char* format, ...) {
+void error_log(ClockedPartitionTest component, const char* format, ...) {
     va_list ap;
     va_start(ap, format);
     char buffer[1024];
@@ -115,7 +115,7 @@ void error_log(ClockedPartitionVariableTest component, const char* format, ...) 
     va_end(ap);
 }
 
-void warning_log(ClockedPartitionVariableTest component, const char* format, ...) {
+void warning_log(ClockedPartitionTest component, const char* format, ...) {
     va_list ap;
     va_start(ap, format);
     char buffer[1024];
@@ -145,7 +145,7 @@ void warning_log(ClockedPartitionVariableTest component, const char* format, ...
  * Actual Core Content
  */
 
-fmi3Status doInit(ClockedPartitionVariableTest component)
+fmi3Status doInit(ClockedPartitionTest component)
 {
     int i;
 
@@ -203,7 +203,7 @@ fmi3Status doInit(ClockedPartitionVariableTest component)
     return fmi3OK;
 }
 
-fmi3Status doInitCalc(ClockedPartitionVariableTest component)
+fmi3Status doInitCalc(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 
@@ -213,7 +213,7 @@ fmi3Status doInitCalc(ClockedPartitionVariableTest component)
     return fmi3OK;
 }
 
-fmi3Status doEnterInitializationMode(ClockedPartitionVariableTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
+fmi3Status doEnterInitializationMode(ClockedPartitionTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
 {
     component->last_time = startTime;
     component->float64_vars[FMI_FLOAT64_TIME_IDX] = component->last_time;
@@ -222,14 +222,14 @@ fmi3Status doEnterInitializationMode(ClockedPartitionVariableTest component, fmi
     return fmi3OK;
 }
 
-fmi3Status doExitInitializationMode(ClockedPartitionVariableTest component)
+fmi3Status doExitInitializationMode(ClockedPartitionTest component)
 {
     component->init_mode = fmi3False;
     component->event_mode = component->eventModeUsed;
     return fmi3OK;
 }
 
-fmi3Status doCalc(ClockedPartitionVariableTest component, fmi3Float64 currentCommunicationPoint, fmi3Float64 communicationStepSize, fmi3Boolean noSetFMUStatePriorToCurrentPoint, fmi3Boolean* eventHandlingNeeded, fmi3Boolean* terminateSimulation, fmi3Boolean* earlyReturn, fmi3Float64* lastSuccessfulTime)
+fmi3Status doCalc(ClockedPartitionTest component, fmi3Float64 currentCommunicationPoint, fmi3Float64 communicationStepSize, fmi3Boolean noSetFMUStatePriorToCurrentPoint, fmi3Boolean* eventHandlingNeeded, fmi3Boolean* terminateSimulation, fmi3Boolean* earlyReturn, fmi3Float64* lastSuccessfulTime)
 {
     DEBUGBREAK();
 
@@ -246,14 +246,14 @@ fmi3Status doCalc(ClockedPartitionVariableTest component, fmi3Float64 currentCom
     return fmi3OK;
 }
 
-fmi3Status doActivatePartition1(ClockedPartitionVariableTest component)
+fmi3Status doActivatePartition1(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 
     return fmi3OK;
 }
 
-fmi3Status doCalcPartition1(ClockedPartitionVariableTest component)
+fmi3Status doCalcPartition1(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 
@@ -262,28 +262,28 @@ fmi3Status doCalcPartition1(ClockedPartitionVariableTest component)
     return fmi3OK;
 }
 
-fmi3Status doUpdatePartition1(ClockedPartitionVariableTest component)
+fmi3Status doUpdatePartition1(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 
     return fmi3OK;
 }
 
-fmi3Status doDeactivatePartition1(ClockedPartitionVariableTest component)
+fmi3Status doDeactivatePartition1(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 
     return fmi3OK;
 }
 
-fmi3Status doActivatePartition2(ClockedPartitionVariableTest component)
+fmi3Status doActivatePartition2(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 
     return fmi3OK;
 }
 
-fmi3Status doCalcPartition2(ClockedPartitionVariableTest component)
+fmi3Status doCalcPartition2(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 
@@ -292,27 +292,27 @@ fmi3Status doCalcPartition2(ClockedPartitionVariableTest component)
     return fmi3OK;
 }
 
-fmi3Status doUpdatePartition2(ClockedPartitionVariableTest component)
+fmi3Status doUpdatePartition2(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 
     return fmi3OK;
 }
 
-fmi3Status doDeactivatePartition2(ClockedPartitionVariableTest component)
+fmi3Status doDeactivatePartition2(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 
     return fmi3OK;
 }
 
-fmi3Status doTerm(ClockedPartitionVariableTest component)
+fmi3Status doTerm(ClockedPartitionTest component)
 {
     DEBUGBREAK();
     return fmi3OK;
 }
 
-void doFree(ClockedPartitionVariableTest component)
+void doFree(ClockedPartitionTest component)
 {
     DEBUGBREAK();
 }
@@ -328,7 +328,7 @@ FMI3_Export const char* fmi3GetVersion()
 
 FMI3_Export fmi3Status fmi3SetDebugLogging(fmi3Instance instance, fmi3Boolean loggingOn, size_t nCategories, const fmi3String categories[])
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3SetDebugLogging(%s)", loggingOn ? "true" : "false");
     myc->loggingOn = loggingOn ? 1 : 0;
 
@@ -372,7 +372,7 @@ FMI3_Export fmi3Instance fmi3InstantiateCoSimulation(
     fmi3LogMessageCallback         logMessage,
     fmi3IntermediateUpdateCallback intermediateUpdate)
 {
-    ClockedPartitionVariableTest myc = NULL;
+    ClockedPartitionTest myc = NULL;
 
 #ifdef FMU_TOKEN
     if (instantiationToken!=NULL && 0!=strcmp(instantiationToken,FMU_TOKEN)) {
@@ -385,7 +385,7 @@ FMI3_Export fmi3Instance fmi3InstantiateCoSimulation(
     }
 #endif
 
-    myc = calloc(1,sizeof(struct ClockedPartitionVariableTest));
+    myc = calloc(1,sizeof(struct ClockedPartitionTest));
 
     if (myc == NULL) {
         fmi_verbose_log_global("fmi3InstantiateCoSimulation(\"%s\",\"%s\",\"%s\",%d,%d,%d,%d,...) = NULL (alloc failure)",
@@ -443,14 +443,14 @@ FMI3_Export fmi3Status fmi3EnterInitializationMode(fmi3Instance instance,
     fmi3Boolean stopTimeDefined,
     fmi3Float64 stopTime)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3EnterInitializationMode(%d,%g,%g,%d,%g)", toleranceDefined, tolerance, startTime, stopTimeDefined, stopTime);
     return doEnterInitializationMode(myc,toleranceDefined, tolerance, startTime, stopTimeDefined, stopTime);
 }
 
 FMI3_Export fmi3Status fmi3ExitInitializationMode(fmi3Instance instance)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3ExitInitializationMode()");
     return doExitInitializationMode(myc);
 }
@@ -464,21 +464,21 @@ FMI3_Export fmi3Status fmi3DoStep(fmi3Instance instance,
                                   fmi3Boolean* earlyReturn,
                                   fmi3Float64* lastSuccessfulTime)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3DoStep(%g,%g,%d,%p,%p,%p,%p)", currentCommunicationPoint, communicationStepSize, noSetFMUStatePriorToCurrentPoint, eventHandlingNeeded, terminateSimulation, earlyReturn, lastSuccessfulTime);
     return doCalc(myc,currentCommunicationPoint, communicationStepSize, noSetFMUStatePriorToCurrentPoint, eventHandlingNeeded, terminateSimulation, earlyReturn, lastSuccessfulTime);
 }
 
 FMI3_Export fmi3Status fmi3Terminate(fmi3Instance instance)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3Terminate()");
     return doTerm(myc);
 }
 
 FMI3_Export fmi3Status fmi3Reset(fmi3Instance instance)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3Reset()");
     doFree(myc);
     return doInit(myc);
@@ -486,7 +486,7 @@ FMI3_Export fmi3Status fmi3Reset(fmi3Instance instance)
 
 FMI3_Export void fmi3FreeInstance(fmi3Instance instance)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3FreeInstance()");
     doFree(myc);
 
@@ -522,7 +522,7 @@ FMI3_Export void fmi3FreeInstance(fmi3Instance instance)
 
 FMI3_Export fmi3Status fmi3GetFloat64(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences, fmi3Float64 values[], size_t nValues)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     size_t i;
     fmi_verbose_log(myc,"fmi3GetFloat64(...)");
     check_scalar_sizes();
@@ -573,7 +573,7 @@ FMI3_Export fmi3Status fmi3GetFloat64(fmi3Instance instance, const fmi3ValueRefe
 }
 
 #define unsupported_data_exchange(x) { \
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance; \
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance; \
     error_log(myc,"Unsupported data exchange function %s called: No declared variables of this type!",#x); \
     return fmi3Error; \
 }
@@ -616,7 +616,7 @@ FMI3_Export fmi3Status fmi3GetBinary(fmi3Instance instance, const fmi3ValueRefer
 
 FMI3_Export fmi3Status fmi3SetFloat64(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences, const fmi3Float64 values[], size_t nValues)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     size_t i;
     int tuned = 0;
     fmi_verbose_log(myc,"fmi3SetFloat64(...)");
@@ -707,7 +707,7 @@ FMI3_Export fmi3Status fmi3SetBinary(fmi3Instance instance, const fmi3ValueRefer
 
 FMI3_Export fmi3Status fmi3EnterEventMode(fmi3Instance instance)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3EnterEventMode()");
     myc->event_mode = fmi3True;
     return fmi3OK;
@@ -715,7 +715,7 @@ FMI3_Export fmi3Status fmi3EnterEventMode(fmi3Instance instance)
 
 FMI3_Export fmi3Status fmi3EnterStepMode(fmi3Instance instance)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3EnterStepMode()");
     myc->event_mode = fmi3False;
     return fmi3OK;
@@ -723,7 +723,7 @@ FMI3_Export fmi3Status fmi3EnterStepMode(fmi3Instance instance)
 
 FMI3_Export fmi3Status fmi3EvaluateDiscreteStates(fmi3Instance instance)
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3EvaluateDiscreteStates()");
     if (myc->event_mode) {
         if (myc->clock_vars[FMI_CLOCK_PARTITION1_IDX]) {
@@ -747,7 +747,7 @@ FMI3_Export fmi3Status fmi3UpdateDiscreteStates(fmi3Instance instance,
                                                 fmi3Boolean* nextEventTimeDefined,
                                                 fmi3Float64* nextEventTime) 
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3UpdateDiscreteStates()");
     if (!myc->event_mode) {
         error_log(instance,"fmi3UpdateDiscreteStates called in Step Mode, which is not allowed.");
@@ -779,7 +779,7 @@ FMI3_Export fmi3Status fmi3GetClock(fmi3Instance instance,
                                     size_t nValueReferences,
                                     fmi3Clock values[])
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     size_t i;
     fmi_verbose_log(myc,"fmi3GetClock(...)");
     if (values == NULL && nValueReferences > 0) {
@@ -804,7 +804,7 @@ FMI3_Export fmi3Status fmi3SetClock(fmi3Instance instance,
                                     size_t nValueReferences,
                                     const fmi3Clock values[])
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     size_t i;
     fmi_verbose_log(myc,"fmi3SetClock(...)");
     if (values == NULL && nValueReferences > 0) {
@@ -849,7 +849,7 @@ FMI3_Export fmi3Status fmi3GetIntervalDecimal(fmi3Instance instance,
                                               fmi3Float64 intervals[],
                                               fmi3IntervalQualifier qualifiers[])
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     size_t i;
     fmi_verbose_log(myc,"fmi3GetIntervalDecimal(...)");
     for (i = 0; i<nValueReferences; i++) {
@@ -872,7 +872,7 @@ FMI3_Export fmi3Status fmi3SetIntervalDecimal(fmi3Instance instance,
                                               size_t nValueReferences,
                                               const fmi3Float64 intervals[])
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     size_t i;
     fmi_verbose_log(myc,"fmi3SetIntervalDecimal(...)");
     for (i = 0; i<nValueReferences; i++) {
@@ -926,7 +926,7 @@ FMI3_Export fmi3Status fmi3GetShiftDecimal(fmi3Instance instance,
                                            size_t nValueReferences,
                                            fmi3Float64 shifts[])
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     size_t i;
     fmi_verbose_log(myc,"fmi3GetShiftDecimal(...)");
     for (i = 0; i<nValueReferences; i++) {
@@ -948,7 +948,7 @@ FMI3_Export fmi3Status fmi3SetShiftDecimal(fmi3Instance instance,
                                            size_t nValueReferences,
                                            const fmi3Float64 shifts[])
 {
-    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    ClockedPartitionTest myc = (ClockedPartitionTest)instance;
     size_t i;
     fmi_verbose_log(myc,"fmi3SetShiftDecimal(...)");
     for (i = 0; i<nValueReferences; i++) {

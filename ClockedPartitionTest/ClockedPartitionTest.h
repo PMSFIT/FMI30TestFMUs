@@ -92,7 +92,7 @@ typedef struct {
 } fmi3CallbackFunctionsVar;
 
 /* FMU Instance */
-typedef struct ClockedPartitionVariableTest {
+typedef struct ClockedPartitionTest {
     /* Members */
     my3String instanceName;
     my3String instantiationToken;
@@ -111,4 +111,4 @@ typedef struct ClockedPartitionVariableTest {
     double last_time;
     fmi3Boolean init_mode;
     fmi3Boolean event_mode;
-} *ClockedPartitionVariableTest;
+} *ClockedPartitionTest;
