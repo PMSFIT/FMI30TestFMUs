@@ -186,8 +186,19 @@ fmi3Status doInit(ClockedPartitionVariableTest component)
                 break;
         }
     }
-    for (i = 0; i < FMI_CLOCK_VARS; i++)
+    for (i = 0; i < FMI_CLOCK_VARS; i++) {
         component->clock_vars[i] = fmi3False;
+        if (i==FMI_CLOCK_PARTITION1_IDX) {
+            component->clock_intervals[i] = FMI_CLOCK_PARTITION1_INTERVAL;
+            component->clock_shifts[i] = FMI_CLOCK_PARTITION1_SHIFT;
+        } else if (i==FMI_CLOCK_PARTITION2_IDX) {
+            component->clock_intervals[i] = FMI_CLOCK_PARTITION2_INTERVAL;
+            component->clock_shifts[i] = FMI_CLOCK_PARTITION2_SHIFT;
+        } else {
+            component->clock_intervals[i] = 0.0;
+            component->clock_shifts[i] = 0.0;
+        }
+    }
 
     return fmi3OK;
 }
@@ -845,11 +856,65 @@ FMI3_Export fmi3Status fmi3GetIntervalDecimal(fmi3Instance instance,
         checked_vr_idx(idx,i,CLOCK);
         qualifiers[i] = fmi3IntervalUnchanged;
         if (idx == FMI_CLOCK_PARTITION1_IDX) {
-            fmi_verbose_log(myc,"Accessed interval for Partition1Clock is %g, qualifier is %s.", FMI_CLOCK_PARTITION1_INTERVAL, "fmi3IntervalUnchanged");
-            intervals[i] = FMI_CLOCK_PARTITION1_INTERVAL;
+            fmi_verbose_log(myc,"Accessed interval for Partition1Clock is %g, qualifier is %s.", myc->clock_intervals[FMI_CLOCK_PARTITION1_IDX], "fmi3IntervalUnchanged");
+            intervals[i] = myc->clock_intervals[FMI_CLOCK_PARTITION1_IDX];
         } else if (idx == FMI_CLOCK_PARTITION2_IDX) {
-            fmi_verbose_log(myc,"Accessed interval for Partition2Clock is %g, qualifier is %s.", FMI_CLOCK_PARTITION2_INTERVAL, "fmi3IntervalUnchanged");
-            intervals[i] = FMI_CLOCK_PARTITION2_INTERVAL;
+            fmi_verbose_log(myc,"Accessed interval for Partition2Clock is %g, qualifier is %s.", myc->clock_intervals[FMI_CLOCK_PARTITION2_IDX], "fmi3IntervalUnchanged");
+            intervals[i] = myc->clock_intervals[FMI_CLOCK_PARTITION2_IDX];
+        } else
+            return fmi3Error;
+    }
+    return fmi3OK;
+}
+
+FMI3_Export fmi3Status fmi3SetIntervalDecimal(fmi3Instance instance,
+                                              const fmi3ValueReference valueReferences[],
+                                              size_t nValueReferences,
+                                              const fmi3Float64 intervals[])
+{
+    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    size_t i;
+    fmi_verbose_log(myc,"fmi3SetIntervalDecimal(...)");
+    for (i = 0; i<nValueReferences; i++) {
+        checked_vr_idx(idx,i,CLOCK);
+        if (idx == FMI_CLOCK_PARTITION1_IDX) {
+            #ifdef CLOCKED_PARTITION_VARIABLE_INTERVAL_CONSTANT
+            error_log(instance,"Illegal attempt to set interval for Partition1Clock, which is defined as constant in the model description.");
+            return fmi3Error;
+            #endif
+            #ifdef CLOCKED_PARTITION_VARIABLE_INTERVAL_FIXED
+            if (!myc->init_mode) {
+                error_log(instance,"Illegal attempt to set interval for Partition1Clock outside of initialization mode, which is defined as fixed in the model description.");
+                return fmi3Error;
+            }
+            #endif
+            #ifdef CLOCKED_PARTITION_VARIABLE_INTERVAL_TUNABLE
+            if (!myc->init_mode && !myc->event_mode) {
+                error_log(instance,"Setting interval for Partition1Clock outside of initialization or event mode, which is defined as tunable in the model description.");
+                return fmi3Error;
+            }
+            #endif
+            fmi_verbose_log(myc,"Setting interval for Partition1Clock to %g, was %g.", intervals[i], myc->clock_intervals[FMI_CLOCK_PARTITION1_IDX]);
+            myc->clock_intervals[FMI_CLOCK_PARTITION1_IDX] = intervals[i];
+        } else if (idx == FMI_CLOCK_PARTITION2_IDX) {
+            #ifdef CLOCKED_PARTITION_VARIABLE_INTERVAL_CONSTANT
+            error_log(instance,"Illegal attempt to set interval for Partition2Clock, which is defined as constant in the model description.");
+            return fmi3Error;
+            #endif
+            #ifdef CLOCKED_PARTITION_VARIABLE_INTERVAL_FIXED
+            if (!myc->init_mode) {
+                error_log(instance,"Illegal attempt to set interval for Partition2Clock outside of initialization mode, which is defined as fixed in the model description.");
+                return fmi3Error;
+            }
+            #endif
+            #ifdef CLOCKED_PARTITION_VARIABLE_INTERVAL_TUNABLE
+            if (!myc->init_mode && !myc->event_mode) {
+                error_log(instance,"Setting interval for Partition2Clock outside of initialization or event mode, which is defined as tunable in the model description.");
+                return fmi3Error;
+            }
+            #endif
+            fmi_verbose_log(myc,"Setting interval for Partition2Clock to %g, was %g.", intervals[i], myc->clock_intervals[FMI_CLOCK_PARTITION2_IDX]);
+            myc->clock_intervals[FMI_CLOCK_PARTITION2_IDX] = intervals[i];
         } else
             return fmi3Error;
     }
@@ -867,11 +932,49 @@ FMI3_Export fmi3Status fmi3GetShiftDecimal(fmi3Instance instance,
     for (i = 0; i<nValueReferences; i++) {
         checked_vr_idx(idx,i,CLOCK);
         if (idx == FMI_CLOCK_PARTITION1_IDX) {
-            fmi_verbose_log(myc,"Accessed shift for Partition1Clock is %g.", FMI_CLOCK_PARTITION1_SHIFT);
-            shifts[i] = FMI_CLOCK_PARTITION1_SHIFT;
+            fmi_verbose_log(myc,"Accessed shift for Partition1Clock is %g.", myc->clock_shifts[FMI_CLOCK_PARTITION1_IDX]);
+            shifts[i] = myc->clock_shifts[FMI_CLOCK_PARTITION1_IDX];
         } else if (idx == FMI_CLOCK_PARTITION2_IDX) {
-            fmi_verbose_log(myc,"Accessed shift for Partition2Clock is %g.", FMI_CLOCK_PARTITION2_SHIFT);
-            shifts[i] = FMI_CLOCK_PARTITION2_SHIFT;
+            fmi_verbose_log(myc,"Accessed shift for Partition2Clock is %g.", myc->clock_shifts[FMI_CLOCK_PARTITION2_IDX]);
+            shifts[i] = myc->clock_shifts[FMI_CLOCK_PARTITION2_IDX];
+        } else
+            return fmi3Error;
+    }
+    return fmi3OK;
+}
+
+FMI3_Export fmi3Status fmi3SetShiftDecimal(fmi3Instance instance,
+                                           const fmi3ValueReference valueReferences[],
+                                           size_t nValueReferences,
+                                           const fmi3Float64 shifts[])
+{
+    ClockedPartitionVariableTest myc = (ClockedPartitionVariableTest)instance;
+    size_t i;
+    fmi_verbose_log(myc,"fmi3SetShiftDecimal(...)");
+    for (i = 0; i<nValueReferences; i++) {
+        checked_vr_idx(idx,i,CLOCK);
+        if (idx == FMI_CLOCK_PARTITION1_IDX) {
+            #ifdef CLOCKED_PARTITION_VARIABLE_SHIFT_CONSTANT
+            error_log(instance,"Illegal attempt to set shift for Partition1Clock, which is defined as constant in the model description.");
+            return fmi3Error;
+            #endif
+            #ifdef CLOCKED_PARTITION_VARIABLE_SHIFT_FIXED
+            if (!myc->init_mode) {
+                error_log(instance,"Illegal attempt to set shift for Partition1Clock outside of initialization mode, which is defined as fixed in the model description.");
+                return fmi3Error;
+            }
+            #endif
+            #ifdef CLOCKED_PARTITION_VARIABLE_SHIFT_TUNABLE
+            if (!myc->init_mode) {
+                error_log(instance,"Setting shift for Partition1Clock outside of initialization mode, which is defined as tunable in the model description.");
+                return fmi3Error;
+            }
+            #endif
+            fmi_verbose_log(myc,"Setting shift for Partition1Clock to %g, was %g.", shifts[i], myc->clock_shifts[FMI_CLOCK_PARTITION1_IDX]);
+            myc->clock_shifts[FMI_CLOCK_PARTITION1_IDX] = shifts[i];
+        } else if (idx == FMI_CLOCK_PARTITION2_IDX) {
+            fmi_verbose_log(myc,"Setting shift for Partition2Clock to %g, was %g.", shifts[i], myc->clock_shifts[FMI_CLOCK_PARTITION2_IDX]);
+            myc->clock_shifts[FMI_CLOCK_PARTITION2_IDX] = shifts[i];
         } else
             return fmi3Error;
     }
@@ -903,21 +1006,11 @@ FMI3_Export fmi3Status fmi3GetShiftFraction(fmi3Instance instance,
                                             fmi3UInt64 counters[],
                                             fmi3UInt64 resolutions[]) unsupported(fmi3GetShiftFraction)
 
-FMI3_Export fmi3Status fmi3SetIntervalDecimal(fmi3Instance instance,
-                                              const fmi3ValueReference valueReferences[],
-                                              size_t nValueReferences,
-                                              const fmi3Float64 intervals[]) unsupported(fmi3SetIntervalDecimal)
-
 FMI3_Export fmi3Status fmi3SetIntervalFraction(fmi3Instance instance,
                                                const fmi3ValueReference valueReferences[],
                                                size_t nValueReferences,
                                                const fmi3UInt64 counters[],
                                                const fmi3UInt64 resolutions[]) unsupported(fmi3SetIntervalFraction)
-
-FMI3_Export fmi3Status fmi3SetShiftDecimal(fmi3Instance instance,
-                                           const fmi3ValueReference valueReferences[],
-                                           size_t nValueReferences,
-                                           const fmi3Float64 shifts[]) unsupported(fmi3SetShiftDecimal)
 
 FMI3_Export fmi3Status fmi3SetShiftFraction(fmi3Instance instance,
                                             const fmi3ValueReference valueReferences[],

@@ -106,6 +106,8 @@ typedef struct ClockedPartitionVariableTest {
     fmi3CallbackFunctionsVar functions;
     fmi3Float64 float64_vars[FMI_FLOAT64_VARS];
     fmi3Clock clock_vars[FMI_CLOCK_VARS];
+    fmi3Float64 clock_intervals[FMI_CLOCK_VARS];
+    fmi3Float64 clock_shifts[FMI_CLOCK_VARS];
     double last_time;
     fmi3Boolean init_mode;
     fmi3Boolean event_mode;
