@@ -174,7 +174,8 @@ fmi3Status doInit(EventCoSimTest component)
                 break;
         }
     }
-    component->pending_event = fmi3False;
+    component->event_scheduled = fmi3False;
+    component->next_event_time = 0.0;
 
     return fmi3OK;
 }
@@ -202,6 +203,8 @@ fmi3Status doExitInitializationMode(EventCoSimTest component)
 {
     component->init_mode = fmi3False;
     component->event_mode = component->eventModeUsed;
+    component->event_scheduled = fmi3True;
+    component->next_event_time = component->last_time + FMI_EVENT_INTERVAL;
     return fmi3OK;
 }
 
@@ -214,15 +217,18 @@ fmi3Status doCalc(EventCoSimTest component, fmi3Float64 currentCommunicationPoin
     component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
         component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
 
-    if (component->earlyReturnAllowed && !component->pending_event && communicationStepSize > 0.0) {
-        component->last_time = currentCommunicationPoint + 0.5 * communicationStepSize;
-        component->pending_event = fmi3True;
+    if (component->event_scheduled && currentCommunicationPoint >= component->next_event_time) {
+        if (component->earlyReturnAllowed && component->next_event_time < currentCommunicationPoint + communicationStepSize) {
+            component->last_time = component->next_event_time;
+            *earlyReturn = fmi3True;
+        } else {
+            component->last_time = currentCommunicationPoint + communicationStepSize;
+            *earlyReturn = fmi3False;
+        }
         *eventHandlingNeeded = fmi3True;
-        *earlyReturn = fmi3True;
-    } else {
-        component->last_time = currentCommunicationPoint + communicationStepSize;
-        *eventHandlingNeeded = fmi3False;
-        *earlyReturn = fmi3False;
+        fmi_verbose_log(component,"Event triggered at time %g.", component->last_time);
+        while (component->next_event_time <= component->last_time)
+            component->next_event_time += FMI_EVENT_INTERVAL;
     }
 
     component->float64_vars[FMI_FLOAT64_TIME_IDX] = component->last_time;
@@ -644,14 +650,20 @@ FMI3_Export fmi3Status fmi3UpdateDiscreteStates(fmi3Instance instance,
     doInitCalc(myc);
     myc->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
         myc->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * myc->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
-        
-    myc->pending_event = fmi3False;
+
     *discreteStatesNeedUpdate = fmi3False;
     *terminateSimulation = fmi3False;
     *nominalsOfContinuousStatesChanged = fmi3False;
     *valuesOfContinuousStatesChanged = fmi3False;
-    *nextEventTimeDefined = fmi3False;
-    *nextEventTime = 0.0;
+    if (!myc->earlyReturnAllowed && myc->event_scheduled) {
+        fmi_verbose_log(myc,"Scheduling event for time %g.", myc->next_event_time);
+        *nextEventTimeDefined = fmi3True;
+        *nextEventTime = myc->next_event_time;
+    } else {
+        fmi_verbose_log(myc,"No event scheduled or early return allowed, so not scheduling an event.");
+        *nextEventTimeDefined = fmi3False;
+        *nextEventTime = 0.0;
+    }
     return fmi3OK;
 }
 

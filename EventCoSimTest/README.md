@@ -29,8 +29,14 @@ The FMU provides these scalar variables:
 
 - `Float64Parameter * Float64Input`
 
-When `earlyReturnAllowed=true`, `fmi3DoStep` returns early once per
-communication interval with `earlyReturn=true` and
+Internally, events are scheduled every 20ms. When `earlyReturnAllowed=true`,
+`fmi3DoStep` returns early for these events with `earlyReturn=true` and
+`eventHandlingNeeded=true`, unless the event falls on the end of the
+current communication step, when it returns normally with
 `eventHandlingNeeded=true`. The importer can then process event mode
 with `fmi3EvaluateDiscreteStates` / `fmi3UpdateDiscreteStates` and
 continue in step mode.
+
+When `earlyReturnAllowed=false`, `fmi3DoStep` always returns normally,
+indicating necessary event handling with `eventHandlingNeeded=true`,
+and predicting events beforehand with `nextEventTimeDefined=true`.

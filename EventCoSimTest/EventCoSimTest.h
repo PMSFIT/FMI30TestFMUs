@@ -56,6 +56,9 @@ typedef fmi3Char* my3String;
 #define FMI_FLOAT64_LAST_IDX FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX
 #define FMI_FLOAT64_VARS (FMI_FLOAT64_LAST_IDX+1)
 
+/* Event Timing */
+#define FMI_EVENT_INTERVAL 0.020
+
 /*
  * Logging Control
  *
@@ -91,7 +94,8 @@ typedef struct EventCoSimTest {
     fmi3CallbackFunctionsVar functions;
     fmi3Float64 float64_vars[FMI_FLOAT64_VARS];
     double last_time;
+    fmi3Boolean event_scheduled;
+    double next_event_time;
     fmi3Boolean init_mode;
     fmi3Boolean event_mode;
-    fmi3Boolean pending_event;
 } *EventCoSimTest;
