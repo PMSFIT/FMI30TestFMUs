@@ -576,3 +576,168 @@ performed across both `FMI_TIME_PARTITIONING` variants (high-cut and
 low-cut bus) and with time partitioning disabled, ensuring there are no
 undesired interactions between runtime data exchange and concurrent XCP
 measurement/calibration access.
+
+
+## Overall implementation strategies for MBSE simulation platforms
+
+The basic approach to follow for MBSE simulation platforms for
+supporting FMI 3.0, and more advanced features of FMI 3.0 required for
+e.g. advanced plant models and vECUs depends on the overall goals of
+those platforms:
+
+- At a minimum, basic support for FMI 3.0 is likely existential, as FMI
+  3.0 is achieving ever broader adoption, remaining purely at 2.0
+  support is likely untenable. Therefore support for basic FMI 3.0, as
+  exemplified in phase 1 and relevant parts of phase 2b in terms of data
+  type support  provides a minimum path.
+- Based on this, advanced plant model support, e.g. for crank-shaft and
+  other timing related models, should provide key benefits for general
+  use, and thus at least some steps from phase 2a in terms of enhanced
+  co-simulation support are likely beneficial. This also provides a
+  better basis for the integration of vECUs or advanced controller
+  models, thus should be of universal appeal.
+- For full-blown vECU support, multiple approaches seem reasonable:
+  - If support for vECUs is seen as essential for a given MBSE
+    simulation platform, then following the relevant steps of phase 2
+    (clocks and binary variable support), in combination with phase 3
+    provides first tier support for vECUs directly in the platform.
+  - Alternatively, vECUs can be integrated into an overall simulation by
+    packaging them into an FMU that appears as a normal controller model
+    to the outside, while keeping all the complexity of full-blown vECU
+    and bus-simulation support inside that FMU. Using tools that provide
+    this service, the integration into the overall MBSE platform can be
+    undertaken with much less vECU-specific support inside this
+    platform, either as a temporary stop-gap solution, or - depending on
+    priorities - as a permanent solution approach.
+  - A third option is the co-simulation on platform level between an
+    MBSE simulator and a vECU-specialized simulator, either using FMU
+    stubs for co-simulation integration, or using a custom co-simulation integration.
+
+The following diagrams provide the alternative architectures resulting
+from the different implementation approaches for a simulation of two
+plant models and two vECUs with CAN bus communication (connections
+between plant models are not shown for simplicity):
+
+**Fully integrated vECU support:**
+
+```mermaid
+architecture-beta
+    group mbse(cloud)[MBSE Simulator]
+
+    service plant1(database)[Plant Model 1] in mbse
+    service plant2(database)[Plant Model 2] in mbse
+    service vECU1(server)[vECU 1] in mbse
+    service vECU2(server)[vECU 2] in mbse
+    service canbus(internet)[CAN BUS] in mbse
+
+    plant1:B -- T:vECU1
+    plant2:B -- T:vECU2
+    vECU2:L -- R:canbus
+    vECU1:R -- L:canbus
+```
+
+**vECU support via FMU encapsulation:**
+
+```mermaid
+architecture-beta
+    group mbse(cloud)[MBSE Simulator]
+    group vecu(cloud)[vECU Simulator] in mbse
+
+    service plant1(database)[Plant Model 1] in mbse
+    service plant2(database)[Plant Model 2] in mbse
+    service vECU1(server)[vECU 1] in vecu
+    service vECU2(server)[vECU 2] in vecu
+    service canbus(internet)[CAN BUS] in vecu
+
+    plant1:B -- T:vECU1
+    plant2:B -- T:vECU2
+    vECU2:L -- R:canbus
+    vECU1:R -- L:canbus
+```
+
+**vECU support via vECU simulator co-simulation:**
+
+```mermaid
+architecture-beta
+    group mbse(cloud)[MBSE Simulator]
+    group vecu(cloud)[vECU Simulator]
+
+    service plant1(database)[Plant Model 1] in mbse
+    service plant2(database)[Plant Model 2] in mbse
+    service vECU1(server)[vECU 1] in vecu
+    service vECU2(server)[vECU 2] in vecu
+    service canbus(internet)[CAN BUS] in vecu
+
+    plant1:B -- T:vECU1
+    plant2:B -- T:vECU2
+    vECU2:L -- R:canbus
+    vECU1:R -- L:canbus
+```
+
+The following diagram summarizes these alternative implementation
+strategies for full-blown vECU support in MBSE simulation platforms
+concentrating on the MBSE simulation platform choices:
+
+```mermaid
+flowchart TD
+  A[Full-Blown vECU Support Needed] --> B{Integration strategy?}
+  B --> C[Direct vECU FMU support in MBSE platform]
+  B --> D[Encapsulate vECU FMUs into a packaging FMU or vECU co-simulation]
+
+  C --> C1[Implement phase 2 clocks and binary handling]
+  C1 --> C2[Implement phase 3 layered standards]
+  C2 --> C3[Native import and runtime of vECU FMUs]
+
+  D --> D1[Optional: Implement phase 2 clocks]
+  D1 --> E{Packaging into FMU or custom co-simulation?}
+  E --> F[Use vECU-capable packaging tool]
+  E --> G[Use vECU-capable co-simulation tool]
+  F --> F1[Build integration FMU containing vECU FMUs]
+  F1 --> F2[Import packaged FMU as regular controller FMU]
+  F2 --> F3[Keep vECU/bus complexity inside packaged FMU]
+  G --> G1[Build co-simulation setup/bridge]
+  G1 --> G2[Setup vECU co-simulation using vECUs]
+  G2 --> G3[Keep vECU/bus complexity inside vECU simulator]
+```
+
+
+For the encapsulation/co-simulation approach, the necessary functionalities in
+the MBSE platform can be selected based on needs: Ideally, support for
+at least clock-based co-simulation should be present, as that will
+enable high-precision snychronisation across the toolchain. However even
+pure co-simulation support can be sufficient, if only very rough
+synchronisation and/or small step sizes are sufficient to reach intended
+fidelity levels.
+
+Platforms that are currently providing or are planning to provide full
+vECU FMU support, and which can be used for side-by-side testing
+purposes when implementing vECU support include:
+
+- Akkodis PROVEtech:RE
+- Altair Twin Activate
+- AVL Model.CONNECT
+- dSPACE VEOS
+- PMSF FMI Bench
+- Synopsys Silver
+- tracetronic ecu.test
+- Vector SIL Kit FMU Importer
+
+Platforms that are currently providing or are planning to provide vECU
+export and packaging of vECUs into FMUs include:
+
+- Altair Twin Activate
+- AVL Model.CONNECT
+- dSPACE SystemDesk
+- PMSF FMI Bench
+- Synopsys Silver
+- Vector vVIRTUALtarget
+
+Support for FMI-LS-BUS High-Cut, i.e. signal-based, clocked
+communication is also available in common FMI 3.0 supporting
+implementations, like
+
+- MATLAB Simulink (2025b)
+- Dymola 2026
+- Keysight SimulationX
+
+## Overall implementation strategies for SW development platforms
