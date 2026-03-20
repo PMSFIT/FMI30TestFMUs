@@ -1,0 +1,578 @@
+# FMI 3.0 Implementation Guide
+
+## Overview
+
+This guide helps guide the implementation of FMI 3.0 support in
+simulators with existing FMI 2.0 support, using the Test FMUs from this
+repository.
+
+## Implementation Path
+
+The test FMUs in this repository are geared to provide fine-granularly
+increasing usage of FMI 3.0 features, thus allowing for an incremental
+implementation path, and a choice of which features to implement.
+
+Note that additional test FMUs, including the ReferenceFMUs provided by
+the Modelica Association Project FMI, and others should be used to fully
+test implementations, to take into account allowed behavior variation
+between FMUs, as well as features not covered in the current set of
+FMUs.
+
+The current set of FMUs focus solely on Co-Simulation FMUs, ignoring at
+the moment both Model Exchange and the new in FMI 3.0 Scheduled
+Execution kind of FMUs. This might change in the future.
+
+The underlying assumption is that the simulator already supports FMI 2.0
+FMUs in co-simulation. If that is not the case, then the
+`BasicCoSimTest` FMU still provides the easiest starting point for fresh
+implementations.
+
+The basic path to follow is to first implement basic co-simulation
+support, with restricted data types, as embodied in Phase 1, using
+`BasicCoSimTest`, which requires the minimal changes from FMI 2.0 to
+support the new FMI 3.0 API and definitions, but otherwise provides no
+new features when compared with FMI 2.0 co-simulation.
+
+Afterwards, two extension paths are provided by Phase 2a and Phase 2b,
+depending on the focus:
+
+- Phase 2a provides more enhanced co-simulation support, in the form of
+  event handling and clock support.
+- Phase 2b provides full data type support, both in terms of the new FMI
+  3.0 scalar data types, as well as support for array variables -
+  including fixed size and resizable arrays - which also introduces
+  (Re-)Configuration Mode.
+
+If support for virtual ECUs (vECUs) employing the FMI-LS-BUS layered
+standard is the goal, the specifics of FMI-LS-BUS that go beyond the
+basic support of Phase 2, are covered in Phase 3.
+
+The following diagram provides a flow chart through the overall
+approach:
+
+```mermaid
+flowchart TD
+  A([Start]) --> BC[BasicCoSimTest]
+  BC --> B{Need enhanced co-simulation?}
+  B -- Yes --> EC[EventCoSimTest]
+  B -- No --> C([Full data-type support])
+  EC --> D{Need clocks?}
+  D -- Yes --> CP[ClockedPartitionTest]
+  D -- No --> C
+  CP --> T{Need triggered clocks?}
+  T -- Yes --> TP[TriggeredPartitionTest]
+  T -- No --> C
+  TP --> C
+  C --> SV[SimpleVariableTest]
+  SV --> E{Need arrays?}
+  E -- Yes --> SA[SimpleArrayTest]
+  E -- No --> G
+  SA --> F{Need resizable arrays?}
+  F -- Yes --> DA[DynamicArrayTest]
+  F -- No --> G
+  DA --> G
+  G{Support for FMI-LS-BUS?}
+  G -- Yes --> VH[VECUDemo High-Cut]
+  G -- No -->   X([Finished])
+  VH --> H{Need FMI-LS-BUS Low-Cut?}
+  H --> Yes --> VL[VECUDemo Low-Cut]
+  H --> No --> X
+  VL --> X
+```
+
+### Phase 1: Basic Co-Simulation
+
+**Objective:** FMI 2.0 equivalent baseline co-simulation, including
+general XML and API changes.
+
+This phase is the functional equivalent of basic FMI 2.0 co-simulation,
+keeping away from additional features, new data types, arrays, etc., to
+keep the overall implementation step to a minimum, while providing
+already useful FMI 3.0 support.
+
+Note that at least the support of additional data types, which is the
+first step of Phase 2b, should be added on top of this, to ensure
+suitable practical support for basic FMI 3.0, as otherwise no support
+for boolean and integer types (let alone string and binary types) would
+exist.
+
+#### Basic co-simulation
+
+- **Test FMU:** [`BasicCoSimTest`](../BasicCoSimTest/README.md)
+- **Scope:** Standard co-simulation without events or clocks and only
+  `fmi3Float64` (equivalent of `fmi2Real`) scalar variables.
+- **Validation:** Verify basic XML processing, life-cycle, stepping and
+  variable exchange API
+
+This FMU provides a strictly limited basic co-simulation FMU using only
+`fmi3Float64` scalar variables, without any advanced features. It allows
+the validation of the basic XML processing code for FMI 3.0, the FMI 3.0
+overall FMU life-cycle handling, basic variable access API and the
+co-simulation stepping API.
+
+This encompasses the following API calls:
+- `fmi3GetVersion`
+- `fmi3InstantiateCoSimulation`
+- `fmi3SetDebugLogging`
+- `fmi3GetFloat64`
+- `fmi3SetFloat64`
+- `fmi3EnterInitializationMode`
+- `fmi3ExitInitializationMode`
+- `fmi3DoStep`
+- `fmi3Terminate`
+- `fmi3Reset`
+- `fmi3FreeInstance`
+
+as well as the `logMessage` callback.
+
+### Phase 2a: Enhanced Co-Simulation Features
+
+If you want to support the enhanced co-simulation features (including
+event-handling, early return, and clocks), as are often needed as
+pre-requisites for advanced plant models, controller models, and virtual
+ECUs (vECUs), this phase provides simple steps to implement these
+features.
+
+Note that layered standards like FMI-LS-BUS are layered on top of
+exactly these features, therefore implementation of this Phase provides
+the basics needed for FMI-LS-BUS high-cut and low-cut. For low-cut the
+additional support of the `Binary` data type is needed, as implemented
+in Phase 2b, and both levels can benefit from support for FMI terminals.
+
+The first step is the support for event handling, as all clock handling
+is dependent on event handling itself (clocks are just more precise ways
+to signal events and ensure synchronized handling of them).
+
+Afterwards, if clock support is needed, then, depending on the types of
+clocks that should be supported, either or both of the
+`ClockedPartitionTest` and `TriggeredPartitionTest` steps should be
+performed.
+
+#### Event Handling
+
+- **Test FMU:** [`EventCoSimTest`](../EventCoSimTest/README.md)
+- **New concepts:** Event mode, event handling, early return
+- **Validation:** Verify basic event mode API,
+  `fmi3UpdateDiscreteStates`, event time prediction and handling,
+  handling of early return from `fmi3DoStep`.
+
+This step provides the initial support for event-handling in
+co-simulation. This encompasses two separate parts:
+- The ability to handle events, as signalled via `fmi3DoStep`, and/or
+  predicted via `fmi3UpdateDiscreteStates`, using event mode and the
+  related API, and
+- The (optional) ability to handle early return of `fmi3DoStep`, which
+  allows the signalling of events that have not been predicted and fall
+  in between communication steps.
+
+This encompasses the following additional API calls:
+- `fmi3EnterEventMode`
+- `fmi3EnterStepMode`
+- `fmi3EvaluateDiscreteStates`
+- `fmi3UpdateDiscreteStates`
+
+#### Periodic Clocks and Clock-Based Scheduling
+
+- **Test FMU:** [`ClockedPartitionTest`](../ClockedPartitionTest/README.md)
+- **New concepts:** Periodic clocks, clocked variables, clock activation
+- **Validation:** Processing of clocks and clocked variables in XML/API,
+  handling of periodic clocks with varying interval variabilities.
+
+This step adds periodic clock handling on top of event mode, including
+clocked variable access rules and explicit clock activation/deactivation.
+In this FMU, both `Partition1Clock` and `Partition2Clock` are input
+clocks with periodic intervals and shifts exposed in the model
+description (`intervalDecimal`/`shiftDecimal`). Their associated
+clocked `Float64` variables are declared with the `clocks` attribute,
+and partition outputs are updated from partition-specific calculations.
+
+From an importer perspective, this step validates that periodic clocks
+are treated as regular co-simulation variables (via `fmi3GetClock` /
+`fmi3SetClock`) and that discrete-state handling is performed in event
+mode only. The FMU resets clock activations after they are consumed,
+which makes correct activation timing and event sequencing visible in
+the logs.
+
+This step is also useful to validate interval/shift mutability rules:
+the FMU implementation enforces different setter behavior for
+`fmi3SetIntervalDecimal` / `fmi3SetShiftDecimal` depending on the
+configured variability (constant/fixed/tunable), including mode
+constraints (initialization mode and, for tunable intervals, event mode).
+
+This encompasses the following additional API calls:
+- `fmi3GetClock`
+- `fmi3SetClock`
+- `fmi3GetIntervalDecimal`
+- `fmi3SetIntervalDecimal`
+- `fmi3GetShiftDecimal`
+- `fmi3SetShiftDecimal`
+
+as well as continued use of:
+- `fmi3EnterEventMode`
+- `fmi3EvaluateDiscreteStates`
+- `fmi3UpdateDiscreteStates`
+- `fmi3EnterStepMode`
+
+The interval variability of the periodic clocks is controlled via CMake
+configuration variable `CLOCKED_PARTITION_INTERVAL_VARIABILITY`, and
+the presence of interval/shift defaults in the XML is controlled via
+the CMake configuration variable `CLOCKED_PARTITION_INTERVAL_DEFAULTS`.
+Compile the FMU with all combinations that make sense and are to be
+supported by the implementation to cover the periodic clock types.
+
+#### Triggered Input/Output Clocks
+
+- **Test FMU:** [`TriggeredPartitionTest`](../TriggeredPartitionTest/README.md)
+- **New concepts:** Triggered input and output clocks
+- **Validation:** Handling of triggered input and output clocks.
+
+This step validates causality-specific triggered clock behavior.
+`Partition1Clock` is a triggered input clock, while `Partition2Clock`
+is a triggered output clock. The importer activates partition 1 via
+`fmi3SetClock`; the FMU then schedules partition 2 at a fixed offset
+and signals it back via output clock activation.
+
+The implementation demonstrates two critical integration paths:
+- With `earlyReturnAllowed=true`, `fmi3DoStep` may return early with
+  `earlyReturn=true` and `eventHandlingNeeded=true` when the triggered
+  output clock activation time is reached.
+- With `earlyReturnAllowed=false`, `fmi3DoStep` returns at the normal
+  communication step end and requests event handling there.
+
+The FMU also enforces triggered-clock causality constraints in the API:
+`fmi3SetClock` is rejected for the output clock, and `fmi3GetClock` is
+rejected for the input clock. This is a useful conformance check for
+importer-side clock access direction.
+
+In the current FMU version, only `Partition1Input`/`Partition1Output`
+remain as clocked scalar variables; partition 2 is represented by the
+triggered output clock itself, and can hence be used to daisy-chain
+to the input clock of another instance of this FMU, allowing checking
+of proper clock propagation.
+
+This encompasses the following additional API calls and behaviors:
+- `fmi3SetClock` (triggered input clock activation)
+- `fmi3GetClock` (triggered output clock polling/consumption)
+- `fmi3DoStep` early-return handling
+- `fmi3EnterEventMode`
+- `fmi3EvaluateDiscreteStates`
+- `fmi3UpdateDiscreteStates`
+
+As triggered clocks do not support the periodic clock interval/shift
+APIs, the FMU will fail all calls to `fmi3Get/SetInterval*` and
+`fmi3Get/SetShift*`, as not appropriate for triggered clocks.
+
+### Phase 2b: Data Type Support
+
+#### All data-types
+
+- **Test FMU:** [`SimpleVariableTest`](../SimpleVariableTest/README.md)
+- **New concepts:** Support for all scalar data types of FMI 3.0,
+  including floating-point, integer, boolean, enumeration, string, and
+  binary data types.
+- **Validation:** Ensure parsing and handling of scalar variables with
+  differing causalities and variabilites for all FMI 3.0 data types
+  works, and memory management is consistent with FMI 3.0 specification.
+
+This step validates comprehensive scalar type support for co-simulation
+data exchange. The FMU exposes scalar variables for boolean, integer,
+floating-point, string, and binary types with mixed causality and
+variability (`input`, `output`, `parameter`, `calculatedParameter`,
+`constant`, and one `independent` time variable).
+
+From an implementation perspective, the key objective is robust handling
+of all typed getter/setter entry points, including type-specific memory
+ownership semantics for `String` and `Binary`. The FMU performs
+type-consistent calculated-parameter and output updates for all
+supported scalar types and can therefore be used to validate both
+transport and semantics:
+- boolean logic (`XOR`),
+- numeric multiplication,
+- string concatenation,
+- binary byte-wise transformations (including variable-size payloads).
+
+This step also validates that unsupported features remain explicitly
+guarded (for example clocks and event-mode APIs in this FMU), so
+importers can distinguish unsupported capability from data exchange
+failures.
+
+This encompasses the following additional API calls:
+- `fmi3GetFloat64`, `fmi3SetFloat64`
+- `fmi3GetFloat32`, `fmi3SetFloat32`
+- `fmi3GetUInt64`, `fmi3SetUInt64`
+- `fmi3GetInt64`, `fmi3SetInt64`
+- `fmi3GetUInt32`, `fmi3SetUInt32`
+- `fmi3GetInt32`, `fmi3SetInt32`
+- `fmi3GetUInt16`, `fmi3SetUInt16`
+- `fmi3GetInt16`, `fmi3SetInt16`
+- `fmi3GetUInt8`, `fmi3SetUInt8`
+- `fmi3GetInt8`, `fmi3SetInt8`
+- `fmi3GetBoolean`, `fmi3SetBoolean`
+- `fmi3GetString`, `fmi3SetString`
+- `fmi3GetBinary`, `fmi3SetBinary`
+
+#### Fixed-Size Arrays
+
+- **Test FMU:** [`SimpleArrayTest`](../SimpleArrayTest/README.md)
+- **New concepts:** Support for multi-dimensional fixed-size array
+  variables
+- **Validation:** Ensure parsing and handling of multi-dimensional
+  fixed-size arrays for all FMI 3.0 data types. 
+
+This step extends scalar-type support to fixed-size multidimensional
+arrays. In this FMU, variables are declared as `2x3` arrays across all
+supported base data types. The importer must flatten/unflatten array
+payloads consistently with FMI value ordering and pass the correct total
+element counts per value reference.
+
+The implementation is especially useful for validating aggregated
+read/write calls that include mixed variable references in one typed
+accessor call. The FMU checks aggregate element counts (`nValues`) and
+returns errors on mismatches, making array packing bugs easy to detect.
+
+Like `SimpleVariableTest`, this FMU includes calculations across all
+arrayed base types (element-wise boolean/numeric/string/binary logic),
+which validates that type semantics are preserved when moving from
+scalar variables to multidimensional arrays.
+
+This encompasses the following additional API calls (array payload form
+of the same typed interfaces):
+- `fmi3GetFloat64`, `fmi3SetFloat64`
+- `fmi3GetFloat32`, `fmi3SetFloat32`
+- `fmi3GetUInt64`, `fmi3SetUInt64`
+- `fmi3GetInt64`, `fmi3SetInt64`
+- `fmi3GetUInt32`, `fmi3SetUInt32`
+- `fmi3GetInt32`, `fmi3SetInt32`
+- `fmi3GetUInt16`, `fmi3SetUInt16`
+- `fmi3GetInt16`, `fmi3SetInt16`
+- `fmi3GetUInt8`, `fmi3SetUInt8`
+- `fmi3GetInt8`, `fmi3SetInt8`
+- `fmi3GetBoolean`, `fmi3SetBoolean`
+- `fmi3GetString`, `fmi3SetString`
+- `fmi3GetBinary`, `fmi3SetBinary`
+
+#### Dynamic Arrays
+- **Test FMU:** [`DynamicArrayTest`](../DynamicArrayTest/README.md)
+- **New concepts:** Resizable multi-dimensional arrays,
+  (re-)configuration mode
+- **Validation:** Ensure parsing and handling of dynamically resizable
+  multi-dimensional arrays, including (re-)configuration mode.
+
+This step introduces structural parameters and dynamic dimensions.
+`XSize` and `YSize` are exposed as `UInt64` structural parameters, and
+the `Float64` parameter/input/output arrays reference those dimensions
+in the model description. Importers must therefore support dimension
+binding via value references and adjust payload sizes whenever
+dimensions change.
+
+The expected lifecycle for resizing is:
+1. Enter configuration mode with `fmi3EnterConfigurationMode`.
+2. Set structural parameters (`XSize`, `YSize`) via `fmi3SetUInt64`.
+3. Exit configuration mode with `fmi3ExitConfigurationMode`.
+
+The FMU enforces this contract by rejecting structural parameter
+updates outside configuration mode and by reallocating internal arrays
+on `fmi3ExitConfigurationMode`. This makes it suitable for validating
+both importer mode-state handling and variable-size data exchange.
+
+This FMU intentionally keeps dynamic arrays focused on `Float64`
+variables and structural `UInt64` dimensions, while other type-specific
+accessors are present but expected to return an error.
+
+This encompasses the following additional API calls:
+- `fmi3EnterConfigurationMode`
+- `fmi3ExitConfigurationMode`
+- `fmi3GetUInt64`, `fmi3SetUInt64` (structural parameters)
+- `fmi3GetFloat64`, `fmi3SetFloat64` (dimension-dependent payloads)
+
+### Phase 3: vECUs and layered standards
+
+Once the relevant FMI 3.0 feature support of phases 2a and 2b have been
+implemented, support for the layered standards that enable network
+communication (FMI-LS-BUS), XCP/A2L calibration access (FMI-LS-XCP), or
+provide better support for structured variable description (Lookup
+tables, FMI-LS-STRUCT) can be implemented on top of the base layers.
+
+The major feature that both FMI-LS-BUS and FMI-LS-STRUCT rely on to
+provide the additional information needed is FMI 3.0 terminals. This
+is a feature that can be ignored for runtime semantics at all times, as
+the information terminals provide are only relevant for setting up
+connections between FMUs (or the FMU and its simulation environment), or
+configuring useful simulation behavior. However once this is performed,
+the actual runtime interaction with the FMU does not take terminals into
+account, as they are a purely informational concept of grouping
+variables into sets of interelated variables and providing additional
+information on those sets in terms of connection semantics and other
+aspects.
+
+#### FMI-LS-STRUCT
+
+- **Test FMU:** [`TCU30Base`](../../VECUDemoFMUs/TCU30Base/README.md)
+- **New concepts:** FMI-LS-STRUCT for lookup tables
+- **Validation:** Parse FMI-LS-STRUCT defined terminal information to
+  provide better editor support for lookup table parameters.
+
+The example FMU can be compiled in any of its variants, as all variants
+provide FMI-LS-STRUCT compatible terminal information for the lookup
+tables.
+
+This step validates importer support for terminal-driven structuring of
+parameter sets, especially lookup-table parameters that are represented
+as domain/codomain groups. In the TCU30Base FMU, this information is
+provided via `terminalsAndIcons-struct.xml` and grouped into map
+terminals such as `Lk_1stGear`, `Lk_2ndGear`, ..., `Lk_Unlock`.
+
+The corresponding variables in `modelDescription` are dynamic arrays
+with structural parameters (row/column sizes) and tunable table data.
+This means editors and import tools can use terminal metadata for
+semantic grouping while runtime remains based on standard FMI variable
+access.
+
+From an implementation perspective, this phase is primarily about:
+- parsing `terminalsAndIcons.xml` and preserving terminal hierarchy,
+  matching rules, and variable member mappings,
+- mapping terminal groups to UI/editor workflows for calibration
+  parameters,
+- keeping runtime behavior independent of terminal processing (terminals
+  are descriptive metadata, not executable semantics).
+
+The FMU demonstrates this alongside dynamic-array support, including:
+- `fmi3EnterConfigurationMode`
+- `fmi3ExitConfigurationMode`
+- `fmi3GetUInt64` / `fmi3SetUInt64` for structural dimensions
+- `fmi3GetFloat64` / `fmi3SetFloat64` for table payloads
+
+#### FMI-LS-BUS High-Cut
+
+- **Test FMU:** [`TCU30Base`](../../VECUDemoFMUs/TCU30Base/README.md)
+- **New concepts:** FMI-LS-BUS High-Cut interface description
+- **Validation:** Ensure correct operation of FMI-LS-BUS High-Cut
+  interface descriptions based on the underlying clocks and terminal
+  information.
+
+The example vECU has to be compiled with the `FMI_TIME_PARTITIONING`
+CMake option enabled and the `FMI_LS_BUS_LOW` option disabled, thus
+generating an FMU conforming to FMI-LS-BUS High-Cut. 
+
+This variant exposes a signal-oriented bus abstraction via terminals,
+with explicit frame/pdu hierarchy and clocked scalar signal variables:
+- `Powertrain.tcuSensors_Clock` + `Vehicle_speed`
+- `Powertrain.ecuState_Clock` + `Driver_Accelerator`
+- `Powertrain.tcuState_Clock` + `gear`, `lockup`
+
+The runtime behavior is clock-partition based: importer-controlled clock
+activation (`fmi3SetClock`) triggers partition processing, and discrete
+state update deactivates clocks after processing. Clock timing is
+defined via constant intervals/shifts in the model description (20 ms
+cycle with 0/5/10 ms offsets).
+
+Implementation focus for importers:
+- parse and expose FMI-LS-BUS terminal structure from
+  `terminalsAndIcons.xml` and layered-standard manifest,
+- correctly schedule and activate input clocks,
+- exchange clocked scalar values in sync with partition clocks,
+- use event-mode APIs consistently for partition updates.
+
+This phase exercises the following APIs on top of phase 2 support:
+- `fmi3GetClock`
+- `fmi3SetClock`
+- `fmi3GetIntervalDecimal`
+- `fmi3GetShiftDecimal`
+- `fmi3EnterEventMode`
+- `fmi3EvaluateDiscreteStates`
+- `fmi3UpdateDiscreteStates`
+
+#### FMI-LS-BUS Low-Cut
+
+- **Test FMU:** [`TCU30Base`](../../VECUDemoFMUs/TCU30Base/README.md)
+- **New concepts:** FMI-LS-BUS Low-Cut interface description
+- **Validation:** Ensure correct operation of FMI-LS-BUS Low-Cut
+  interface descriptions based on the underlying clocks and terminal
+  information, as well as the binary message protocol used across the
+  low-cut interface.
+
+The example vECU has to be compiled with the `FMI_TIME_PARTITIONING`
+CMake option enabled and the `FMI_LS_BUS_LOW` option enabled, thus
+generating an FMU conforming to FMI-LS-BUS Low-Cut. 
+
+This variant switches from signal-level abstraction to frame-level
+binary exchange. The FMU interface exposes:
+- `PTCAN.Rx_Clock` + `PTCAN.Rx_Data` (input)
+- `PTCAN.Tx_Clock` + `PTCAN.Tx_Data` (output)
+
+At runtime, received binary CAN operations are parsed from
+`PTCAN.Rx_Data` during RX-clock updates, mapped to internal signals
+(`Vehicle_speed`, `Driver_Accelerator`), and output frames are generated
+into `PTCAN.Tx_Data` on TX-clock updates. This directly validates the
+combination of clock scheduling with binary payload transfer.
+
+Implementation focus for importers:
+- handle binary variable transport with clock synchronization,
+- process frame-based bus payloads according to manifest/terminal
+  metadata,
+- ensure correct event-mode sequencing so received frames are consumed
+  and transmit buffers are retrieved/cleared at the proper times.
+
+This phase particularly exercises:
+- `fmi3GetBinary` / `fmi3SetBinary`
+- `fmi3GetClock` / `fmi3SetClock`
+- `fmi3EnterEventMode`
+- `fmi3UpdateDiscreteStates`
+- `fmi3GetIntervalDecimal` / `fmi3GetShiftDecimal`
+
+#### FMI-LS-XCP
+
+- **Test FMU:** [`TCU30Base`](../../VECUDemoFMUs/TCU30Base/README.md)
+- **New concepts:** FMI-LS-XCP with embedded XCP server
+- **Validation:** Ensure minimal interoperability with XCP-based
+  calibration tools through either manual or automatic configuration.
+
+FMUs implementing FMI-LS-XCP carry with them information of how to
+access internal parameters and variables for calibration and measurement
+purposes through either XCP or direct memory access. They do this by
+providing one or more embedded A2L files that describe the parameters
+and variables that can be accessed, as well as the access mechanisms
+(XCP, direct memory access), as well as XML configuration information
+that describes how to enable/disable any XCP embedded server, its
+default access port, and if and how to change that port (e.g. for
+multi-instance or multi-FMU use cases).
+
+Ensure compilation of the TCU30Base FMU enables the XCP support via the
+`FMI_XCP_SERVER` CMake configuration setting, enabling additional
+logging of the XCP server via `FMI_XCP_SERVER_DEBUG` and changing the
+port of the XCP server via the `FMI_XCP_SERVER_PORT` setting.
+
+Interaction with the normal operation of the FMU under different
+execution schemes can be tested by compiling the FMU with and without
+enabling `FMI_TIME_PARTITIONING` and `FMI_LS_BUS_LOW` settings.
+
+The overall goal of implementation depends on the amount of XCP
+integration that the importer is intended to provide:
+
+- As a basic case, users can just manually use the information provided
+  by FMI-LS-XCP to configure their calibration and measurement tool,
+  without any support by the importer needed. In this case the testing
+  provides assurance that there are not unintended interactions between
+  the FMI-based runtime behavior and the XCP-based parallel data access.
+- More advance support either automates the configuration and startup of
+  calibration and measurement tools from the importer, or integrates
+  calibration and measurement tools directly into the importer.
+
+In TCU30Base, FMI-LS-XCP is enabled via `FMI_XCP_SERVER`, which adds an
+embedded XCP server implementation and packages an XCP layered-standard
+manifest plus generated A2L file in the FMU `extra` folder. The build
+configuration also supports setting a dedicated XCP port and debug
+logging.
+
+Implementation focus for importers:
+- discover FMI-LS-XCP metadata and packaged A2L definitions,
+- support at least manual tool setup from provided metadata,
+- optionally automate XCP connection setup (port, startup sequencing),
+- validate coexistence of XCP access with normal FMI stepping/event
+  execution.
+
+Because XCP is orthogonal to signal/frame abstraction, testing should be
+performed across both `FMI_TIME_PARTITIONING` variants (high-cut and
+low-cut bus) and with time partitioning disabled, ensuring there are no
+undesired interactions between runtime data exchange and concurrent XCP
+measurement/calibration access.
