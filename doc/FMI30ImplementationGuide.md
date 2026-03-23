@@ -111,6 +111,7 @@ overall FMU life-cycle handling, basic variable access API and the
 co-simulation stepping API.
 
 This encompasses the following API calls:
+
 - `fmi3GetVersion`
 - `fmi3InstantiateCoSimulation`
 - `fmi3SetDebugLogging`
@@ -158,6 +159,7 @@ performed.
 
 This step provides the initial support for event-handling in
 co-simulation. This encompasses two separate parts:
+
 - The ability to handle events, as signalled via `fmi3DoStep`, and/or
   predicted via `fmi3UpdateDiscreteStates`, using event mode and the
   related API, and
@@ -166,6 +168,7 @@ co-simulation. This encompasses two separate parts:
   in between communication steps.
 
 This encompasses the following additional API calls:
+
 - `fmi3EnterEventMode`
 - `fmi3EnterStepMode`
 - `fmi3EvaluateDiscreteStates`
@@ -200,6 +203,7 @@ configured variability (constant/fixed/tunable), including mode
 constraints (initialization mode and, for tunable intervals, event mode).
 
 This encompasses the following additional API calls:
+
 - `fmi3GetClock`
 - `fmi3SetClock`
 - `fmi3GetIntervalDecimal`
@@ -208,6 +212,7 @@ This encompasses the following additional API calls:
 - `fmi3SetShiftDecimal`
 
 as well as continued use of:
+
 - `fmi3EnterEventMode`
 - `fmi3EvaluateDiscreteStates`
 - `fmi3UpdateDiscreteStates`
@@ -233,6 +238,7 @@ is a triggered output clock. The importer activates partition 1 via
 and signals it back via output clock activation.
 
 The implementation demonstrates two critical integration paths:
+
 - With `earlyReturnAllowed=true`, `fmi3DoStep` may return early with
   `earlyReturn=true` and `eventHandlingNeeded=true` when the triggered
   output clock activation time is reached.
@@ -251,6 +257,7 @@ to the input clock of another instance of this FMU, allowing checking
 of proper clock propagation.
 
 This encompasses the following additional API calls and behaviors:
+
 - `fmi3SetClock` (triggered input clock activation)
 - `fmi3GetClock` (triggered output clock polling/consumption)
 - `fmi3DoStep` early-return handling
@@ -286,6 +293,7 @@ ownership semantics for `String` and `Binary`. The FMU performs
 type-consistent calculated-parameter and output updates for all
 supported scalar types and can therefore be used to validate both
 transport and semantics:
+
 - boolean logic (`XOR`),
 - numeric multiplication,
 - string concatenation,
@@ -297,6 +305,7 @@ importers can distinguish unsupported capability from data exchange
 failures.
 
 This encompasses the following additional API calls:
+
 - `fmi3GetFloat64`, `fmi3SetFloat64`
 - `fmi3GetFloat32`, `fmi3SetFloat32`
 - `fmi3GetUInt64`, `fmi3SetUInt64`
@@ -317,7 +326,7 @@ This encompasses the following additional API calls:
 - **New concepts:** Support for multi-dimensional fixed-size array
   variables
 - **Validation:** Ensure parsing and handling of multi-dimensional
-  fixed-size arrays for all FMI 3.0 data types. 
+  fixed-size arrays for all FMI 3.0 data types.
 
 This step extends scalar-type support to fixed-size multidimensional
 arrays. In this FMU, variables are declared as `2x3` arrays across all
@@ -337,6 +346,7 @@ scalar variables to multidimensional arrays.
 
 This encompasses the following additional API calls (array payload form
 of the same typed interfaces):
+
 - `fmi3GetFloat64`, `fmi3SetFloat64`
 - `fmi3GetFloat32`, `fmi3SetFloat32`
 - `fmi3GetUInt64`, `fmi3SetUInt64`
@@ -352,6 +362,7 @@ of the same typed interfaces):
 - `fmi3GetBinary`, `fmi3SetBinary`
 
 #### Dynamic Arrays
+
 - **Test FMU:** [`DynamicArrayTest`](../DynamicArrayTest/README.md)
 - **New concepts:** Resizable multi-dimensional arrays,
   (re-)configuration mode
@@ -366,6 +377,7 @@ binding via value references and adjust payload sizes whenever
 dimensions change.
 
 The expected lifecycle for resizing is:
+
 1. Enter configuration mode with `fmi3EnterConfigurationMode`.
 2. Set structural parameters (`XSize`, `YSize`) via `fmi3SetUInt64`.
 3. Exit configuration mode with `fmi3ExitConfigurationMode`.
@@ -380,6 +392,7 @@ variables and structural `UInt64` dimensions, while other type-specific
 accessors are present but expected to return an error.
 
 This encompasses the following additional API calls:
+
 - `fmi3EnterConfigurationMode`
 - `fmi3ExitConfigurationMode`
 - `fmi3GetUInt64`, `fmi3SetUInt64` (structural parameters)
@@ -429,6 +442,7 @@ semantic grouping while runtime remains based on standard FMI variable
 access.
 
 From an implementation perspective, this phase is primarily about:
+
 - parsing `terminalsAndIcons.xml` and preserving terminal hierarchy,
   matching rules, and variable member mappings,
 - mapping terminal groups to UI/editor workflows for calibration
@@ -437,6 +451,7 @@ From an implementation perspective, this phase is primarily about:
   are descriptive metadata, not executable semantics).
 
 The FMU demonstrates this alongside dynamic-array support, including:
+
 - `fmi3EnterConfigurationMode`
 - `fmi3ExitConfigurationMode`
 - `fmi3GetUInt64` / `fmi3SetUInt64` for structural dimensions
@@ -452,10 +467,11 @@ The FMU demonstrates this alongside dynamic-array support, including:
 
 The example vECU has to be compiled with the `FMI_TIME_PARTITIONING`
 CMake option enabled and the `FMI_LS_BUS_LOW` option disabled, thus
-generating an FMU conforming to FMI-LS-BUS High-Cut. 
+generating an FMU conforming to FMI-LS-BUS High-Cut.
 
 This variant exposes a signal-oriented bus abstraction via terminals,
 with explicit frame/pdu hierarchy and clocked scalar signal variables:
+
 - `Powertrain.tcuSensors_Clock` + `Vehicle_speed`
 - `Powertrain.ecuState_Clock` + `Driver_Accelerator`
 - `Powertrain.tcuState_Clock` + `gear`, `lockup`
@@ -467,6 +483,7 @@ defined via constant intervals/shifts in the model description (20 ms
 cycle with 0/5/10 ms offsets).
 
 Implementation focus for importers:
+
 - parse and expose FMI-LS-BUS terminal structure from
   `terminalsAndIcons.xml` and layered-standard manifest,
 - correctly schedule and activate input clocks,
@@ -474,6 +491,7 @@ Implementation focus for importers:
 - use event-mode APIs consistently for partition updates.
 
 This phase exercises the following APIs on top of phase 2 support:
+
 - `fmi3GetClock`
 - `fmi3SetClock`
 - `fmi3GetIntervalDecimal`
@@ -493,10 +511,11 @@ This phase exercises the following APIs on top of phase 2 support:
 
 The example vECU has to be compiled with the `FMI_TIME_PARTITIONING`
 CMake option enabled and the `FMI_LS_BUS_LOW` option enabled, thus
-generating an FMU conforming to FMI-LS-BUS Low-Cut. 
+generating an FMU conforming to FMI-LS-BUS Low-Cut.
 
 This variant switches from signal-level abstraction to frame-level
 binary exchange. The FMU interface exposes:
+
 - `PTCAN.Rx_Clock` + `PTCAN.Rx_Data` (input)
 - `PTCAN.Tx_Clock` + `PTCAN.Tx_Data` (output)
 
@@ -507,6 +526,7 @@ into `PTCAN.Tx_Data` on TX-clock updates. This directly validates the
 combination of clock scheduling with binary payload transfer.
 
 Implementation focus for importers:
+
 - handle binary variable transport with clock synchronization,
 - process frame-based bus payloads according to manifest/terminal
   metadata,
@@ -514,6 +534,7 @@ Implementation focus for importers:
   and transmit buffers are retrieved/cleared at the proper times.
 
 This phase particularly exercises:
+
 - `fmi3GetBinary` / `fmi3SetBinary`
 - `fmi3GetClock` / `fmi3SetClock`
 - `fmi3EnterEventMode`
@@ -565,6 +586,7 @@ configuration also supports setting a dedicated XCP port and debug
 logging.
 
 Implementation focus for importers:
+
 - discover FMI-LS-XCP metadata and packaged A2L definitions,
 - support at least manual tool setup from provided metadata,
 - optionally automate XCP connection setup (port, startup sequencing),
@@ -576,7 +598,6 @@ performed across both `FMI_TIME_PARTITIONING` variants (high-cut and
 low-cut bus) and with time partitioning disabled, ensuring there are no
 undesired interactions between runtime data exchange and concurrent XCP
 measurement/calibration access.
-
 
 ## Overall implementation strategies for MBSE simulation platforms
 
@@ -699,7 +720,6 @@ flowchart TD
   G1 --> G2[Setup vECU co-simulation using vECUs]
   G2 --> G3[Keep vECU/bus complexity inside vECU simulator]
 ```
-
 
 For the encapsulation/co-simulation approach, the necessary functionalities in
 the MBSE platform can be selected based on needs: Ideally, support for
