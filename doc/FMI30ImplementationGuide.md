@@ -761,3 +761,272 @@ implementations, like
 - Keysight SimulationX
 
 ## Overall implementation strategies for SW development platforms
+
+The basic approach for SW development platforms differs from MBSE
+platforms in one key aspect: these platforms typically own the software
+artifacts and scheduling semantics that should eventually execute on
+ECU targets. Therefore FMI 3.0 support should not only focus on FMU
+import, but on a complete round-trip between software design,
+vECU export, and closed-loop validation with plant models.
+
+As with MBSE platforms, the concrete implementation path depends on the
+product goals:
+
+- At a minimum, robust FMI 3.0 co-simulation import/export support
+  should be available, including data type support from phase 2b, so
+  generated controller/vECU FMUs can be exchanged without feature loss.
+- For realistic software-in-the-loop and virtual integration, phase 2a
+  features (event mode, early return, clocks) should be treated as core
+  capabilities, not optional add-ons, because software task activation
+  and bus communication are fundamentally event and clock driven.
+- For communication-centric vECUs, support should extend to phase 3
+  layered standards (in particular FMI-LS-BUS high-cut and low-cut)
+  to preserve software-visible communication semantics in FMU form.
+
+### Strategy A: Native vECU FMU generation from SW development models
+
+In this strategy, the SW development platform directly exports an FMI
+3.0 co-simulation FMU that contains generated executable code,
+task/partition scheduling, and communication interfaces.
+
+Implementation focus:
+
+- map software tasks/runnables to FMI 3.0 partitions and clocks,
+- expose software-relevant I/O either as signal-level (high-cut) or
+  frame-level binary (low-cut) interfaces,
+- preserve initialization/calibration parameters and, where needed,
+  structural parameters,
+- ensure that generated code and FMU runtime share identical timing and
+  state-machine behavior.
+
+This approach provides the strongest traceability from software model to
+simulation artifact, and is usually preferred when the SW platform is
+already the source of truth for task and communication architecture.
+
+### Strategy B: vECU FMU integration into SW platform simulations
+
+In this strategy, the SW platform acts as the primary simulation host
+and imports one or more vECU FMUs (from internal or third-party tools),
+integrating them with software components and test harnesses.
+
+Implementation focus:
+
+- deterministic orchestration of multiple imported FMUs,
+- strict event-mode handling around software-triggered events,
+- clock-aligned data exchange between platform-native components and
+  imported FMUs,
+- reproducible logging and trace correlation across platform and FMUs.
+
+This approach is valuable when software architecture exploration and
+test automation remain in one platform, while vECU generation may come
+from multiple tools.
+
+### Strategy C: Integrating advanced plant models with event and clock semantics
+
+When SW platform simulations include advanced plant models (for example
+drivetrain, power electronics, or communication-stack timing models),
+event-based co-simulation and clocks should be used as primary
+coordination mechanisms.
+
+Recommended integration pattern:
+
+1. Use periodic clocks for deterministic cyclic software activities
+   (for example 1 ms, 5 ms, 10 ms tasks).
+2. Use aperiodic clocks (changing or countdown clocks) for execution or
+   communication activities with varying timing aspects (e.g. frame
+   transmission when pre-predicted by the FMU).
+3. Use triggered clocks and early return for asynchronous events
+   (interrupt-like behavior, frame arrivals, threshold crossings).
+4. Use event mode as the only place for discrete scheduling decisions,
+   and avoid hidden scheduler state transitions in step mode.
+5. Use binary transport for frame-level buses where payload boundaries
+   and serialization are relevant for software behavior.
+
+This pattern prevents loss of causality and timing intent when software
+and plant models operate at different internal rates.
+
+The following diagram summarizes architecture choices for SW development
+platforms combining software models, vECUs, and advanced plants:
+
+```mermaid
+flowchart TD
+  A[SW Development Platform] --> B{Primary usage?}
+
+  B --> C[Generate native vECU FMUs]
+  C --> C1[Map runnables to FMI 3.0 clocks/partitions]
+  C1 --> C2[Export High-Cut or Low-Cut interfaces]
+  C2 --> C3[Use FMUs in platform-internal and external simulations]
+
+  B --> D[Import and orchestrate vECU FMUs]
+  D --> D1[Implement deterministic clock/event scheduler]
+  D1 --> D2[Integrate SW components with imported FMUs]
+  D2 --> D3[Run SIL/HIL-style regression scenarios]
+
+  B --> E[Co-simulate with advanced plant FMUs]
+  E --> E1[Use periodic and triggered clocks]
+  E1 --> E2[Use early return for asynchronous events]
+  E2 --> E3[Validate timing-sensitive closed-loop behavior]
+```
+
+### Lingua Franca for communication timing design and implementation
+
+Lingua Franca (LF) can be used as an executable timing specification
+for communication and scheduling behavior before committing to a
+concrete generated-code and FMU packaging chain.
+
+#### Role of LF in the workflow
+
+- Define communication topology (reactors, ports, logical connections).
+- Define timing contracts (logical time, periods, offsets, deadlines,
+  and event reactions).
+- Define causality and precedence explicitly, avoiding implicit
+  scheduler assumptions.
+
+In practice, LF serves as a precise source for communication timing,
+while the SW development platform provides production-oriented code
+generation, calibration integration, and ECU-specific build tooling.
+
+#### Transition from LF definitions to FMI 3.0 executable vECUs
+
+A practical transition path is:
+
+1. Model communication scheduling and timing in LF and execute LF
+   simulation runs to stabilize task/frame timing.
+2. Derive or generate software scheduling artifacts from LF (task
+   periods, offsets, trigger conditions, communication sequencing).
+3. Implement these artifacts in the SW platform code generation flow
+   (runnables, communication stack, scheduler configuration).
+4. Generate executable code and wrap it as FMI 3.0 co-simulation vECU
+   FMUs with matching clocks and event behavior.
+5. Validate that FMU-level clock/event traces match LF timing
+   definitions under representative load and event scenarios, including
+   realistic or worst-case bus simulation, to ensure robustness against
+   real-world worst-case scenarios.
+
+Key consistency rules during wrapping:
+
+- LF periodic reactions map in the ideal case to periodic FMI clocks
+  with equivalent interval and shift values.
+- LF event-triggered reactions map to triggered clocks and event-mode
+  transitions.
+- LF communication actions that are payload-sensitive map to binary
+  variables and explicit frame timing.
+
+#### Short worked example: LF schedule to FMI 3.0 vECU behavior
+
+Assume the communication timing is first defined in LF as follows:
+
+```lf
+main reactor VehicleControl {
+  timer task10ms(offset: 0 msec, period: 10 msec)
+  timer task20ms(offset: 5 msec, period: 20 msec)
+  input canRx: frame
+  output canTx: frame
+
+  reaction(task10ms) -> canTx {=
+    // prepare periodic status frame
+  =}
+
+  reaction(canRx) {=
+    // update controller state on frame arrival
+  =}
+
+  reaction(task20ms) {=
+    // slower supervisory control
+  =}
+}
+```
+
+A consistent FMI 3.0 vECU mapping is:
+
+- `task10ms` -> periodic clock `Ctl10msClock` with `intervalDecimal=0.01`
+  and `shiftDecimal=0.0`.
+- `task20ms` -> periodic clock `Ctl20msClock` with `intervalDecimal=0.02`
+  and `shiftDecimal=0.005`.
+- `canRx` arrival -> triggered input clock `CanRxClock` plus binary input
+  `CanRxData`.
+- `canTx` emission -> triggered output clock `CanTxClock` plus binary
+  output `CanTxData`.
+
+In idealized co-simulation, expected scheduler behavior is:
+
+1. At $t=0.000$, `Ctl10msClock` activates and the status-frame reaction is
+   executed.
+2. At $t=0.005$, `Ctl20msClock` activates and supervisory reaction is
+   executed.
+3. At asynchronous frame arrival $t=t_a$, `CanRxClock` is set,
+   `fmi3DoStep` returns with event handling, and the `canRx` reaction is
+   processed in event mode.
+4. If transmission is produced, `CanTxClock` is signaled and
+   `CanTxData` becomes available for retrieval.
+
+The simulation can be moved from this idealized level to a more
+realistic level by changing the periodic clocks to either aperiodic or
+triggered clocks, thus reproducing some scheduling jitter as expected
+during realisation in actual hardware.
+
+Validation then compares LF reference trace and FMU trace on three
+checks:
+
+- periodic activations satisfy configured jitter bounds,
+- ordering is preserved (`canRx` reaction precedes dependent outputs),
+- each `CanTxClock` activation has exactly one matching `CanTxData`
+  payload update.
+
+#### Short worked example: pure High-Cut signal scheduling
+
+For a pure High-Cut setup, communication remains signal-based and no
+binary frame payload variables are used.
+
+Assume LF defines two periodic communication reactions:
+
+- 10 ms input-sampling reaction for `VehicleSpeed` and
+  `DriverAccelerator`.
+- 10 ms output reaction for `GearCmd` and `LockupCmd` with fixed
+  reaction ordering after input sampling.
+
+A consistent FMI 3.0 High-Cut mapping is:
+
+- one periodic input clock `SensorsClock` for sampled input signals,
+- one periodic output clock `ActuatorsClock` with the same period but a
+  deterministic phase shift (for example 1 ms) to preserve ordering,
+- clocked scalar variables for all exchanged signals.
+
+Expected runtime sequence per major cycle is:
+
+1. At cycle start, `SensorsClock` activates and input signals are
+   consumed.
+2. Discrete update computes control state in event mode.
+3. At the configured phase offset, `ActuatorsClock` activates and
+   output signals are produced.
+
+Validation against LF then checks:
+
+- all signal updates occur only on their assigned clock activations,
+- actuator outputs never precede same-cycle sensor sampling,
+- phase relation between `SensorsClock` and `ActuatorsClock` stays
+  within tolerance across the full simulation horizon.
+
+#### Using LF to validate FMI 3.0 vECU communication scheduling
+
+LF definitions can be used as a reference model for schedule
+conformance testing of generated vECU FMUs:
+
+- Generate expected timing traces from LF (activation times, ordering,
+  communication deadlines).
+- Capture observed FMI traces from FMU logs (`fmi3DoStep`, early
+  return, event mode entry/exit, clock activation and consumption).
+- Compare LF expected vs. FMI observed traces for:
+  - activation jitter bounds,
+  - reaction/order preservation,
+  - deadline misses,
+  - causality violations at communication boundaries.
+
+If mismatch appears, the correction loop should first inspect mapping
+rules (LF to scheduler configuration), then generated software
+configuration, and only afterwards FMU wrapping/runtime behavior.
+
+This LF-guided validation approach provides a disciplined path from
+timing architecture intent to executable FMI 3.0 artifacts and enables
+regression testing when software scheduling, plant models, or
+communication stacks evolve.
