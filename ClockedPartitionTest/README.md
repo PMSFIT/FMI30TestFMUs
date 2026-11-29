@@ -11,9 +11,10 @@ input and one `Float64` output:
 - `Partition1Clock` with `Partition1Input` and `Partition1Output`
 - `Partition2Clock` with `Partition2Input` and `Partition2Output`
 
-The partition outputs are updated either in regular co-simulation
-steps or when `fmi3ActivateModelPartition` is called for the
-corresponding partition clock.
+In event mode, active partition outputs are evaluated by
+`fmi3EvaluateDiscreteStates` and by `fmi3UpdateDiscreteStates` before
+the clocks are deactivated. Calling `fmi3EvaluateDiscreteStates` first
+is optional.
 
 In order to compile the sample FMU the build process can be started
 normaly via CMake (no further requirements have to be fulfilled).

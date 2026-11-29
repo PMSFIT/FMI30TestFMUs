@@ -18,7 +18,8 @@ output clock:
   step.
 
 The partition outputs are updated in event mode based on the triggered
-clock activations.
+clock activations. `fmi3UpdateDiscreteStates` evaluates the active
+partitions even if `fmi3EvaluateDiscreteStates` was not called first.
 
 In order to compile the sample FMU the build process can be started
 normaly via CMake (no further requirements have to be fulfilled).

@@ -57,3 +57,8 @@ add_subdirectory( ClockedPartitionTest )
 add_subdirectory( TriggeredPartitionTest )
 add_subdirectory( SimpleArrayTest )
 add_subdirectory( DynamicArrayTest )
+
+include(CTest)
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()

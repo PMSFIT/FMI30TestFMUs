@@ -24,6 +24,9 @@ jobs:
     - name: make
       working-directory: build
       run: cmake --build . --config Release -j 4
+    - name: test
+      working-directory: build
+      run: ctest -C Release --output-on-failure
     - name: archive
       uses: actions/upload-artifact@v4
       with:
@@ -48,6 +51,9 @@ jobs:
     - name: make
       working-directory: build
       run: cmake --build . --config Release -j 4
+    - name: test
+      working-directory: build
+      run: ctest -C Release --output-on-failure
     - name: archive
       uses: actions/upload-artifact@v4
       with:
@@ -72,6 +78,9 @@ jobs:
     - name: make
       working-directory: build
       run: cmake --build . --config Release -j 4
+    - name: test
+      working-directory: build
+      run: ctest -C Release --output-on-failure
     - name: archive
       uses: actions/upload-artifact@v4
       with:

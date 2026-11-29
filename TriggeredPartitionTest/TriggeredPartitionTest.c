@@ -706,17 +706,22 @@ FMI3_Export fmi3Status fmi3EnterStepMode(fmi3Instance instance)
     return fmi3OK;
 }
 
+static void doEvaluateDiscreteStates(TriggeredPartitionTest component)
+{
+    if (component->clock_vars[FMI_CLOCK_PARTITION1_IDX]) {
+        doCalcPartition1(component);
+    }
+    if (component->clock_vars[FMI_CLOCK_PARTITION2_IDX]) {
+        doCalcPartition2(component);
+    }
+}
+
 FMI3_Export fmi3Status fmi3EvaluateDiscreteStates(fmi3Instance instance)
 {
     TriggeredPartitionTest myc = (TriggeredPartitionTest)instance;
     fmi_verbose_log(myc,"fmi3EvaluateDiscreteStates()");
     if (myc->event_mode) {
-        if (myc->clock_vars[FMI_CLOCK_PARTITION1_IDX]) {
-            doCalcPartition1(myc);
-        }
-        if (myc->clock_vars[FMI_CLOCK_PARTITION2_IDX]) {
-            doCalcPartition2(myc);
-        }
+        doEvaluateDiscreteStates(myc);
     } else {
         error_log(instance,"fmi3EvaluateDiscreteStates called in Step Mode, which is not allowed.");
         return fmi3Error;
@@ -738,6 +743,7 @@ FMI3_Export fmi3Status fmi3UpdateDiscreteStates(fmi3Instance instance,
         error_log(instance,"fmi3UpdateDiscreteStates called in Step Mode, which is not allowed.");
         return fmi3Error;
     }
+    doEvaluateDiscreteStates(myc);
     if (myc->clock_vars[FMI_CLOCK_PARTITION1_IDX]) {
         fmi_verbose_log(myc,"Partition1Clock active, updating discrete states for active Partition1Clock, then deactivating.");
         doUpdatePartition1(myc);
