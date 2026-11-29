@@ -1012,9 +1012,9 @@ static void determineExperiment(Simulator* simulator)
  * Clock schedules
  */
 
-/* Determine the intervals of the periodic input clocks once the FMU has left
-   initialization mode, querying the FMU for the ones that are not constant or
-   lack an interval in the model description */
+/* Determine the intervals of the periodic input clocks in initialization
+   mode, querying the FMU for the ones that are not constant or lack an
+   interval in the model description */
 static void initializeClockSchedules(Simulator* simulator)
 {
     const Fmu* fmu = simulator->fmu;
@@ -1637,9 +1637,12 @@ static int instantiateAndInitialize(Simulator* simulator)
     if (setInputs(simulator, SELECT_ALL, simulator->startTime) != 0) return -1;
     if (readOutputs(simulator, SELECT_ALL, simulator->startTime) != 0) return -1;
 
-    /* The first countdown, relative to the start time, must be queried in
-       initialization mode */
-    if (simulator->eventModeUsed && queryCountdownClocks(simulator, simulator->startTime) != 0) return -1;
+    /* The intervals and shifts of the periodic clocks and the first countdown,
+       relative to the start time, must be queried in initialization mode */
+    if (simulator->eventModeUsed) {
+        initializeClockSchedules(simulator);
+        if (queryCountdownClocks(simulator, simulator->startTime) != 0) return -1;
+    }
 
     if (fmu->exitInitializationMode(simulator->instance) > fmi3Warning) {
         fail("Cannot exit initialization mode");
@@ -1649,7 +1652,6 @@ static int instantiateAndInitialize(Simulator* simulator)
     /* An FMU using event mode is in event mode after the initialization, which
        is used for the events of the start time */
     simulator->inEventMode = simulator->eventModeUsed;
-    if (simulator->eventModeUsed) initializeClockSchedules(simulator);
     trace("Initialized %s", name);
     return 0;
 }

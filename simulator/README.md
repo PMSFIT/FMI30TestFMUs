@@ -144,8 +144,9 @@ point:
 
 Periodic clocks are activated at their `shift` and then at every `interval`.
 Clocks with a fixed or tunable interval, or without a default interval, are
-queried with `fmi3GetIntervalDecimal` and `fmi3GetShiftDecimal`; tunable
-intervals are queried again after every event mode.
+queried with `fmi3GetIntervalDecimal` and `fmi3GetShiftDecimal` in
+initialization mode; tunable intervals are queried again after every event
+mode.
 
 Countdown clocks are queried with `fmi3GetIntervalDecimal` in initialization
 mode, for a countdown from the start time, and at the end of every event mode.
