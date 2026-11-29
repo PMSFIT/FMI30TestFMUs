@@ -15,6 +15,9 @@
  * interval and shift, triggered input clocks whenever the input file asks for
  * it, and output clocks are polled in every event mode.
  *
+ * Inputs are read from and outputs written to CSV files, with String values
+ * as double quoted strings and Binary values as hexadecimal octets.
+ *
  * Copyright 2026 PMSF IT Consulting Pierre R. Mai
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
@@ -40,10 +43,18 @@
  * Model representation
  */
 
+/* The value of a String or Binary element; strings are additionally NUL
+   terminated, which is not included in the size */
+typedef struct {
+    unsigned char* data;
+    size_t size;
+} Octets;
+
 typedef struct {
     int valid;
-    size_t nValues;             /* number of array elements held in numbers */
-    double* numbers;
+    size_t nValues;             /* number of array elements held */
+    double* numbers;            /* values of numeric and Boolean variables */
+    Octets* octets;             /* values of String and Binary variables */
 } PortValue;
 
 typedef struct {
@@ -68,6 +79,7 @@ typedef struct {
     int port;                   /* index into the inputs, or -1 */
     size_t element;
     int clock;                  /* index into the clocks, or -1 */
+    FmuVariableType type;       /* type of the input variable */
 } InputColumn;
 
 typedef struct {
@@ -75,6 +87,7 @@ typedef struct {
     size_t nColumns;
     double* times;
     double* values;             /* nRows x nColumns, NAN for empty cells */
+    Octets* octets;             /* nRows x nColumns, values of String and Binary cells */
     size_t nRows;
     size_t nextRow;             /* first row not yet applied */
 } InputTable;
@@ -187,8 +200,72 @@ static void logMessageCallback(fmi3InstanceEnvironment instanceEnvironment,
  * Port values
  */
 
+static int isOctetType(FmuVariableType type)
+{
+    return type == FMU_TYPE_STRING || type == FMU_TYPE_BINARY;
+}
+
+/* Replace the contents of an element with a copy of the given octets, always
+   followed by a NUL so that strings can be passed on directly */
+static int octetsAssign(Octets* octets, const void* data, size_t size)
+{
+    unsigned char* copy = (unsigned char*)malloc(size + 1);
+    if (!copy) return -1;
+    if (size > 0) memcpy(copy, data, size);
+    copy[size] = '\0';
+    free(octets->data);
+    octets->data = copy;
+    octets->size = size;
+    return 0;
+}
+
+static void octetsClear(Octets* octets)
+{
+    free(octets->data);
+    octets->data = NULL;
+    octets->size = 0;
+}
+
+static int hexDigit(int c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* Decode the xs:hexBinary representation of a Binary value */
+static int octetsFromHex(Octets* octets, const char* text)
+{
+    const size_t length = strlen(text);
+    unsigned char* bytes;
+    size_t index;
+    int status;
+
+    if (length % 2 != 0) return -1;
+    bytes = (unsigned char*)malloc(length / 2 + 1);
+    if (!bytes) return -1;
+    for (index = 0; index < length / 2; index++) {
+        int high = hexDigit((unsigned char)text[2 * index]);
+        int low = hexDigit((unsigned char)text[2 * index + 1]);
+        if (high < 0 || low < 0) {
+            free(bytes);
+            return -1;
+        }
+        bytes[index] = (unsigned char)(high * 16 + low);
+    }
+    status = octetsAssign(octets, bytes, length / 2);
+    free(bytes);
+    return status;
+}
+
 static void portValueClear(PortValue* value)
 {
+    size_t element;
+    if (value->octets)
+        for (element = 0; element < value->nValues; element++) octetsClear(&value->octets[element]);
+    free(value->octets);
+    value->octets = NULL;
     free(value->numbers);
     value->numbers = NULL;
     value->nValues = 0;
@@ -224,38 +301,43 @@ static size_t valueCount(const FmuVariable* variable)
     return variable->nValues > 0 ? variable->nValues : 1;
 }
 
-static int isNumericType(FmuVariableType type)
-{
-    switch (type) {
-        case FMU_TYPE_STRING:
-        case FMU_TYPE_BINARY:
-        case FMU_TYPE_CLOCK:
-            return 0;
-        default:
-            return 1;
-    }
-}
 
-static int portValueAllocate(PortValue* value, size_t count)
+static int portValueAllocate(PortValue* value, size_t count, FmuVariableType type)
 {
-    if (value->nValues != count) {
-        double* numbers = (double*)realloc(value->numbers, count * sizeof(double));
-        if (!numbers) return -1;
-        memset(numbers, 0, count * sizeof(double));
-        value->numbers = numbers;
-        value->nValues = count;
-    }
+    if (value->nValues == count && (value->numbers || value->octets)) return 0;
+    portValueClear(value);
+    if (isOctetType(type))
+        value->octets = (Octets*)calloc(count ? count : 1, sizeof(Octets));
+    else
+        value->numbers = (double*)calloc(count ? count : 1, sizeof(double));
+    if (!value->numbers && !value->octets) return -1;
+    value->nValues = count;
     return 0;
 }
 
-/* Initialize a port value from the start attribute of its variable, which is
-   a whitespace separated list of values for arrays */
+/* Initialize a port value from the start values of its variable: a whitespace
+   separated list for numeric arrays, and one Start element per array element
+   for String and Binary variables, where the last one applies to any
+   remaining elements */
 static int portValueFromStart(PortValue* value, const FmuVariable* variable)
 {
     const char* cursor = variable->start;
     size_t element;
 
-    if (portValueAllocate(value, valueCount(variable)) != 0) return -1;
+    if (portValueAllocate(value, valueCount(variable), variable->type) != 0) return -1;
+
+    if (isOctetType(variable->type)) {
+        for (element = 0; element < value->nValues; element++) {
+            const char* start = variable->nStarts == 0 ? "" :
+                variable->starts[element < variable->nStarts ? element : variable->nStarts - 1];
+            int status = variable->type == FMU_TYPE_STRING ?
+                octetsAssign(&value->octets[element], start, strlen(start)) :
+                octetsFromHex(&value->octets[element], start);
+            if (status != 0 && octetsAssign(&value->octets[element], "", 0) != 0) return -1;
+        }
+        return 0;
+    }
+
     if (!cursor) return 0;
 
     for (element = 0; element < value->nValues && *cursor; element++) {
@@ -278,7 +360,7 @@ static int portValueFromStart(PortValue* value, const FmuVariable* variable)
     return 0;
 }
 
-/* Read a numeric variable of any FMI 3.0 type into the cached value of a port */
+/* Read a variable of any FMI 3.0 type except Clock into the cached value of a port */
 #define PORT_GET_NUMERIC(TYPE_ENUM, CTYPE, GETTER)                                  \
     case TYPE_ENUM: {                                                               \
         CTYPE* buffer = (CTYPE*)scratchBuffer(count * sizeof(CTYPE));               \
@@ -298,7 +380,7 @@ static fmi3Status portGet(Simulator* simulator, Port* port)
     const size_t count = valueCount(port->variable);
     fmi3Status status = fmi3Error;
 
-    if (portValueAllocate(&port->value, count) != 0) return fmi3Error;
+    if (portValueAllocate(&port->value, count, port->variable->type) != 0) return fmi3Error;
 
     switch (port->variable->type) {
         PORT_GET_NUMERIC(FMU_TYPE_FLOAT64, fmi3Float64, getFloat64)
@@ -312,6 +394,33 @@ static fmi3Status portGet(Simulator* simulator, Port* port)
         PORT_GET_NUMERIC(FMU_TYPE_INT64, fmi3Int64, getInt64)
         PORT_GET_NUMERIC(FMU_TYPE_UINT64, fmi3UInt64, getUInt64)
         PORT_GET_NUMERIC(FMU_TYPE_BOOLEAN, fmi3Boolean, getBoolean)
+        case FMU_TYPE_STRING: {
+            fmi3String* buffer = (fmi3String*)scratchBuffer(count * sizeof(fmi3String));
+            size_t element;
+            if (!fmu->getString || !buffer) break;
+            status = fmu->getString(simulator->instance, &vr, 1, buffer, count);
+            if (status > fmi3Warning) break;
+            for (element = 0; element < count; element++) {
+                const char* text = buffer[element] ? buffer[element] : "";
+                if (octetsAssign(&port->value.octets[element], text, strlen(text)) != 0) return fmi3Error;
+            }
+            break;
+        }
+        case FMU_TYPE_BINARY: {
+            /* The value pointers and sizes share one scratch buffer */
+            fmi3Binary* buffer = (fmi3Binary*)scratchBuffer(count * (sizeof(fmi3Binary) + sizeof(size_t)));
+            size_t* sizes = buffer ? (size_t*)(void*)(buffer + count) : NULL;
+            size_t element;
+            if (!fmu->getBinary || !buffer) break;
+            status = fmu->getBinary(simulator->instance, &vr, 1, sizes, buffer, count);
+            if (status > fmi3Warning) break;
+            for (element = 0; element < count; element++) {
+                if (octetsAssign(&port->value.octets[element], buffer[element],
+                                 buffer[element] ? sizes[element] : 0) != 0)
+                    return fmi3Error;
+            }
+            break;
+        }
         default:
             return fmi3OK;
     }
@@ -320,7 +429,7 @@ static fmi3Status portGet(Simulator* simulator, Port* port)
     return status;
 }
 
-/* Write the cached value of a port to its numeric variable */
+/* Write the cached value of a port to its variable */
 #define PORT_SET_NUMERIC(TYPE_ENUM, CTYPE, SETTER)                                  \
     case TYPE_ENUM: {                                                               \
         CTYPE* buffer = (CTYPE*)scratchBuffer(count * sizeof(CTYPE));               \
@@ -353,6 +462,28 @@ static fmi3Status portSet(Simulator* simulator, const Port* port)
         PORT_SET_NUMERIC(FMU_TYPE_INT64, fmi3Int64, setInt64)
         PORT_SET_NUMERIC(FMU_TYPE_UINT64, fmi3UInt64, setUInt64)
         PORT_SET_NUMERIC(FMU_TYPE_BOOLEAN, fmi3Boolean, setBoolean)
+        case FMU_TYPE_STRING: {
+            fmi3String* buffer = (fmi3String*)scratchBuffer(count * sizeof(fmi3String));
+            size_t element;
+            if (!fmu->setString || !buffer) break;
+            for (element = 0; element < count; element++)
+                buffer[element] = element < value->nValues && value->octets[element].data ?
+                    (fmi3String)value->octets[element].data : "";
+            return fmu->setString(simulator->instance, &vr, 1, buffer, count);
+        }
+        case FMU_TYPE_BINARY: {
+            static const fmi3Byte empty = 0;
+            fmi3Binary* buffer = (fmi3Binary*)scratchBuffer(count * (sizeof(fmi3Binary) + sizeof(size_t)));
+            size_t* sizes = buffer ? (size_t*)(void*)(buffer + count) : NULL;
+            size_t element;
+            if (!fmu->setBinary || !buffer) break;
+            for (element = 0; element < count; element++) {
+                const Octets* octets = element < value->nValues ? &value->octets[element] : NULL;
+                buffer[element] = octets && octets->data ? octets->data : &empty;
+                sizes[element] = octets ? octets->size : 0;
+            }
+            return fmu->setBinary(simulator->instance, &vr, 1, sizes, buffer, count);
+        }
         default:
             return fmi3OK;
     }
@@ -418,7 +549,7 @@ static int buildModel(Simulator* simulator)
         if (variable->type == FMU_TYPE_CLOCK) {
             if (variable->causality == FMU_CAUSALITY_INPUT || variable->causality == FMU_CAUSALITY_OUTPUT)
                 nClocks++;
-        } else if (isNumericType(variable->type)) {
+        } else {
             if (variable->causality == FMU_CAUSALITY_OUTPUT) {
                 nOutputs++;
                 nColumns += valueCount(variable);
@@ -446,7 +577,7 @@ static int buildModel(Simulator* simulator)
             clock->periodic = clock->input && variable->periodic;
             clock->interval = variable->interval;
             clock->shift = variable->shift;
-        } else if (isNumericType(variable->type)) {
+        } else {
             Port* port;
             if (variable->causality == FMU_CAUSALITY_OUTPUT) {
                 port = &simulator->outputs[simulator->nOutputs++];
@@ -483,50 +614,141 @@ static int buildModel(Simulator* simulator)
  * Input file
  */
 
-static char* trimCell(char* cell)
+/* A cell of the input file, unescaped in place */
+typedef struct {
+    char* text;
+    int quoted;                 /* the cell was given as a double quoted string */
+} Cell;
+
+static int isBlank(int c)
 {
-    char* end;
-    while (*cell == ' ' || *cell == '\t' || *cell == '"') cell++;
-    end = cell + strlen(cell);
-    while (end > cell && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r' ||
-                          end[-1] == '\n' || end[-1] == '"'))
-        *--end = '\0';
-    return cell;
+    return c == ' ' || c == '\t' || c == '\r';
 }
 
-/* Split a line in place at the commas, returning the number of cells */
-static size_t splitLine(char* line, char*** cells, size_t* capacity)
+/* Parse the next record of the input file in place, following RFC 4180:
+   cells are separated by commas, and quoted cells may contain commas, line
+   breaks and quotes doubled as "".  Returns the number of cells, 0 at the end
+   of the file, or (size_t)-1 on errors, with *cursor advanced past the record
+   and *lineNumber counting the lines consumed. */
+static size_t parseRecord(char** cursor, Cell** cells, size_t* capacity, size_t* lineNumber,
+                          const char** error)
 {
+    char* read = *cursor;
     size_t count = 0;
-    char* cursor = line;
+
+    *error = NULL;
+    if (!read || !*read) return 0;
+
     for (;;) {
-        char* comma = strchr(cursor, ',');
+        Cell cell;
+        char* write;
+        char terminator;
+
         if (count == *capacity) {
             size_t newCapacity = *capacity ? *capacity * 2 : 16;
-            char** grown = (char**)realloc(*cells, newCapacity * sizeof(char*));
-            if (!grown) return (size_t)-1;
+            Cell* grown = (Cell*)realloc(*cells, newCapacity * sizeof(Cell));
+            if (!grown) {
+                *error = "out of memory";
+                return (size_t)-1;
+            }
             *cells = grown;
             *capacity = newCapacity;
         }
-        if (comma) *comma = '\0';
-        (*cells)[count++] = trimCell(cursor);
-        if (!comma) break;
-        cursor = comma + 1;
+
+        while (isBlank((unsigned char)*read)) read++;
+        cell.text = write = read;
+        cell.quoted = *read == '"';
+        if (cell.quoted) {
+            cell.text = write = ++read;
+            for (;;) {
+                if (*read == '\0') {
+                    *error = "unterminated quoted string";
+                    return (size_t)-1;
+                }
+                if (*read == '"') {
+                    if (read[1] != '"') break;
+                    read++;
+                }
+                if (*read == '\n') (*lineNumber)++;
+                *write++ = *read++;
+            }
+            read++;
+            while (isBlank((unsigned char)*read)) read++;
+            if (*read != ',' && *read != '\n' && *read != '\0') {
+                *error = "unexpected characters after a quoted string";
+                return (size_t)-1;
+            }
+            terminator = *read;
+        } else {
+            while (*read != ',' && *read != '\n' && *read != '\0') read++;
+            terminator = *read;
+            write = read;
+            while (write > cell.text && isBlank((unsigned char)write[-1])) write--;
+        }
+        *write = '\0';
+        (*cells)[count++] = cell;
+
+        if (terminator == '\0') {
+            *cursor = read;
+            break;
+        }
+        read++;
+        if (terminator == '\n') {
+            (*lineNumber)++;
+            *cursor = read;
+            break;
+        }
     }
     return count;
 }
 
-static int parseCell(const char* text, double* value)
+static int parseNumber(const char* text, double* value)
 {
     char* end = NULL;
-    if (!*text) {
-        *value = NAN;
-        return 0;
-    }
     if (strcmp(text, "true") == 0) { *value = 1.0; return 0; }
     if (strcmp(text, "false") == 0) { *value = 0.0; return 0; }
     *value = strtod(text, &end);
-    return (end == text || *end) ? -1 : 0;
+    return (!*text || end == text || *end) ? -1 : 0;
+}
+
+/* Parse a cell for a column, giving NAN for empty cells, which keep the
+   previous value: strings have to be double quoted, binaries are given in
+   hexadecimal without quotes, with "" for an empty binary */
+static int parseCell(const Cell* cell, const InputColumn* column, double* value, Octets* octets,
+                     const char** error)
+{
+    *value = NAN;
+    if (!cell->quoted && !*cell->text) return 0;
+
+    if (column->port >= 0 && column->type == FMU_TYPE_STRING) {
+        if (!cell->quoted) {
+            *error = "strings have to be double quoted";
+            return -1;
+        }
+        if (octetsAssign(octets, cell->text, strlen(cell->text)) != 0) {
+            *error = "out of memory";
+            return -1;
+        }
+        *value = 0.0;
+        return 0;
+    }
+    if (column->port >= 0 && column->type == FMU_TYPE_BINARY) {
+        if (cell->quoted && *cell->text) {
+            *error = "binaries have to be given in hexadecimal without quotes";
+            return -1;
+        }
+        if (octetsFromHex(octets, cell->text) != 0) {
+            *error = "invalid hexadecimal binary";
+            return -1;
+        }
+        *value = 0.0;
+        return 0;
+    }
+    if (parseNumber(cell->text, value) != 0) {
+        *error = "invalid number";
+        return -1;
+    }
+    return 0;
 }
 
 /* Map a column header to an input variable or input clock of the FMU, which
@@ -576,7 +798,7 @@ static int mapInputColumn(Simulator* simulator, const char* name, InputColumn* c
 
     port = findInput(simulator, variable);
     if (port < 0) {
-        warn("Input file column %s is not a numeric input of the FMU and is ignored", name);
+        warn("Input file column %s is not an input of the FMU and is ignored", name);
         return 0;
     }
     if (element >= valueCount(variable)) {
@@ -586,6 +808,7 @@ static int mapInputColumn(Simulator* simulator, const char* name, InputColumn* c
     }
     column->port = port;
     column->element = element;
+    column->type = variable->type;
     return 0;
 }
 
@@ -593,8 +816,8 @@ static int readInputFile(Simulator* simulator, const char* path)
 {
     InputTable* table = &simulator->input;
     unsigned char* data = NULL;
-    size_t size = 0, cellCapacity = 0, rowCapacity = 0, lineNumber = 0;
-    char** cells = NULL;
+    size_t size = 0, cellCapacity = 0, rowCapacity = 0, lineNumber = 1;
+    Cell* cells = NULL;
     char* cursor;
     int haveHeader = 0;
     int status = -1;
@@ -605,79 +828,91 @@ static int readInputFile(Simulator* simulator, const char* path)
     }
 
     cursor = (char*)data;
-    while (cursor && *cursor) {
-        char* line = cursor;
-        char* newline = strchr(cursor, '\n');
-        size_t nCells, index;
+    for (;;) {
+        const size_t recordLine = lineNumber;
+        const char* error = NULL;
+        size_t nCells, index, row;
 
-        if (newline) {
-            *newline = '\0';
+        if (*cursor == '#') {
+            /* Comment lines */
+            char* newline = strchr(cursor, '\n');
+            if (!newline) break;
             cursor = newline + 1;
-        } else {
-            cursor = NULL;
+            lineNumber++;
+            continue;
         }
-        lineNumber++;
-        if (*trimCell(line) == '\0' || line[0] == '#') continue;
 
-        nCells = splitLine(line, &cells, &cellCapacity);
+        nCells = parseRecord(&cursor, &cells, &cellCapacity, &lineNumber, &error);
         if (nCells == (size_t)-1) {
-            fail("Out of memory");
+            fail("%s:%u: %s", path, (unsigned)recordLine, error);
             goto cleanup;
         }
+        if (nCells == 0) break;
+        if (nCells == 1 && !cells[0].quoted && !*cells[0].text) continue;
 
         if (!haveHeader) {
             /* The first column holds the time, whatever its name */
-            table->nColumns = nCells > 0 ? nCells - 1 : 0;
+            table->nColumns = nCells - 1;
             table->columns = (InputColumn*)calloc(table->nColumns ? table->nColumns : 1, sizeof(InputColumn));
             if (!table->columns) {
                 fail("Out of memory");
                 goto cleanup;
             }
             for (index = 0; index < table->nColumns; index++)
-                if (mapInputColumn(simulator, cells[index + 1], &table->columns[index]) != 0) goto cleanup;
+                if (mapInputColumn(simulator, cells[index + 1].text, &table->columns[index]) != 0) goto cleanup;
             haveHeader = 1;
             continue;
         }
 
         if (table->nRows == rowCapacity) {
+            const size_t width = table->nColumns ? table->nColumns : 1;
             size_t newCapacity = rowCapacity ? rowCapacity * 2 : 64;
             double* times = (double*)realloc(table->times, newCapacity * sizeof(double));
             double* values;
+            Octets* octets;
             if (!times) {
                 fail("Out of memory");
                 goto cleanup;
             }
             table->times = times;
-            values = (double*)realloc(table->values,
-                                      newCapacity * (table->nColumns ? table->nColumns : 1) * sizeof(double));
+            values = (double*)realloc(table->values, newCapacity * width * sizeof(double));
             if (!values) {
                 fail("Out of memory");
                 goto cleanup;
             }
             table->values = values;
+            octets = (Octets*)realloc(table->octets, newCapacity * width * sizeof(Octets));
+            if (!octets) {
+                fail("Out of memory");
+                goto cleanup;
+            }
+            memset(octets + rowCapacity * width, 0, (newCapacity - rowCapacity) * width * sizeof(Octets));
+            table->octets = octets;
             rowCapacity = newCapacity;
         }
 
-        if (parseCell(cells[0], &table->times[table->nRows]) != 0 || isnan(table->times[table->nRows])) {
-            fail("%s:%u: invalid time %s", path, (unsigned)lineNumber, cells[0]);
+        row = table->nRows;
+        if (parseNumber(cells[0].text, &table->times[row]) != 0) {
+            fail("%s:%u: invalid time %s", path, (unsigned)recordLine, cells[0].text);
             goto cleanup;
         }
-        if (table->nRows > 0 && table->times[table->nRows] < table->times[table->nRows - 1]) {
+        if (row > 0 && table->times[row] < table->times[row - 1]) {
             fail("%s:%u: the time %s is smaller than the time of the previous row",
-                 path, (unsigned)lineNumber, cells[0]);
+                 path, (unsigned)recordLine, cells[0].text);
             goto cleanup;
         }
+        table->nRows++;
         for (index = 0; index < table->nColumns; index++) {
-            double* value = &table->values[table->nRows * table->nColumns + index];
+            double* value = &table->values[row * table->nColumns + index];
+            Octets* octets = &table->octets[row * table->nColumns + index];
             if (index + 1 >= nCells) {
                 *value = NAN;
-            } else if (parseCell(cells[index + 1], value) != 0) {
-                fail("%s:%u: invalid value %s in column %u",
-                     path, (unsigned)lineNumber, cells[index + 1], (unsigned)(index + 2));
+            } else if (parseCell(&cells[index + 1], &table->columns[index], value, octets, &error) != 0) {
+                fail("%s:%u: %s in column %u: %s",
+                     path, (unsigned)recordLine, error, (unsigned)(index + 2), cells[index + 1].text);
                 goto cleanup;
             }
         }
-        table->nRows++;
     }
 
     if (!haveHeader) {
@@ -696,13 +931,14 @@ cleanup:
 /* Apply all rows of the input file up to the given time: values are held
    until the next row giving a value for the same column, and triggered clocks
    become pending for activation at the next communication point */
-static void advanceInputs(Simulator* simulator, double time)
+static int advanceInputs(Simulator* simulator, double time)
 {
     InputTable* table = &simulator->input;
 
     while (table->nextRow < table->nRows && table->times[table->nextRow] <= time + simulator->tolerance) {
         const double rowTime = table->times[table->nextRow];
         const double* row = &table->values[table->nextRow * table->nColumns];
+        const Octets* octets = &table->octets[table->nextRow * table->nColumns];
         size_t index;
 
         for (index = 0; index < table->nColumns; index++) {
@@ -719,12 +955,21 @@ static void advanceInputs(Simulator* simulator, double time)
                 }
             } else if (column->port >= 0) {
                 Port* port = &simulator->inputs[column->port];
-                port->value.numbers[column->element] = row[index];
+                if (isOctetType(column->type)) {
+                    if (octetsAssign(&port->value.octets[column->element],
+                                     octets[index].data, octets[index].size) != 0) {
+                        fail("Out of memory");
+                        return -1;
+                    }
+                } else {
+                    port->value.numbers[column->element] = row[index];
+                }
                 port->value.valid = 1;
             }
         }
         table->nextRow++;
     }
+    return 0;
 }
 
 /*
@@ -1081,15 +1326,62 @@ static double nextCommunicationPoint(const Simulator* simulator, double time)
     return next;
 }
 
+/* Write a string as a double quoted CSV cell, doubling embedded quotes */
+static void writeQuoted(FILE* file, const char* text)
+{
+    fputc('"', file);
+    for (; *text; text++) {
+        if (*text == '"') fputc('"', file);
+        fputc(*text, file);
+    }
+    fputc('"', file);
+}
+
+/* Write a header cell, quoted only where the name would otherwise not be
+   read back as a single cell */
+static void writeName(FILE* file, const char* name)
+{
+    fputc(',', file);
+    if (strpbrk(name, ",\"\r\n") || isBlank((unsigned char)name[0]) ||
+        (*name && isBlank((unsigned char)name[strlen(name) - 1])))
+        writeQuoted(file, name);
+    else
+        fputs(name, file);
+}
+
 static void writeHeader(const Simulator* simulator, FILE* file)
 {
     size_t index;
     fputs("time", file);
     for (index = 0; index < simulator->nColumns; index++)
-        fprintf(file, ",%s", simulator->columns[index].label);
+        writeName(file, simulator->columns[index].label);
     for (index = 0; index < simulator->nClocks; index++)
-        fprintf(file, ",%s", simulator->clocks[index].variable->name);
+        writeName(file, simulator->clocks[index].variable->name);
     fputc('\n', file);
+}
+
+static void writeValue(FILE* file, const Port* port, size_t element)
+{
+    fputc(',', file);
+    if (!port->value.valid || element >= port->value.nValues) return;
+    switch (port->variable->type) {
+        case FMU_TYPE_STRING:
+            writeQuoted(file, port->value.octets[element].data ? (const char*)port->value.octets[element].data : "");
+            break;
+        case FMU_TYPE_BINARY: {
+            const Octets* octets = &port->value.octets[element];
+            size_t index;
+            if (octets->size == 0) {
+                fputs("\"\"", file);
+                break;
+            }
+            for (index = 0; index < octets->size; index++) fprintf(file, "%02X", octets->data[index]);
+            break;
+        }
+        default:
+            fprintf(file, "%.10g", port->value.numbers[element]);
+            break;
+    }
 }
 
 static void writeSample(const Simulator* simulator, FILE* file, double time)
@@ -1098,11 +1390,7 @@ static void writeSample(const Simulator* simulator, FILE* file, double time)
     fprintf(file, "%.10g", time);
     for (index = 0; index < simulator->nColumns; index++) {
         const RecordColumn* column = &simulator->columns[index];
-        const Port* port = &simulator->outputs[column->port];
-        if (port->value.valid && column->element < port->value.nValues)
-            fprintf(file, ",%.10g", port->value.numbers[column->element]);
-        else
-            fputc(',', file);
+        writeValue(file, &simulator->outputs[column->port], column->element);
     }
     for (index = 0; index < simulator->nClocks; index++)
         fprintf(file, ",%d", simulator->clocks[index].active ? 1 : 0);
@@ -1142,7 +1430,7 @@ static int runLoop(Simulator* simulator, FILE* output, double* endTime)
         size_t index;
 
         trace("t=%g", time);
-        advanceInputs(simulator, time);
+        if (advanceInputs(simulator, time) != 0) return -1;
         if (setInputs(simulator, SELECT_UNCLOCKED, time) != 0) return -1;
 
         if (simulator->eventModeUsed) {
@@ -1243,7 +1531,7 @@ static int instantiateAndInitialize(Simulator* simulator)
 
     /* The values of the input file at the start time are the initial values
        of the inputs, including the clocked ones */
-    advanceInputs(simulator, simulator->startTime);
+    if (advanceInputs(simulator, simulator->startTime) != 0) return -1;
     if (setInputs(simulator, SELECT_ALL, simulator->startTime) != 0) return -1;
     if (readOutputs(simulator, SELECT_ALL, simulator->startTime) != 0) return -1;
 
@@ -1280,6 +1568,11 @@ static void simulatorRelease(Simulator* simulator)
     free(simulator->input.columns);
     free(simulator->input.times);
     free(simulator->input.values);
+    if (simulator->input.octets) {
+        for (index = 0; index < simulator->input.nRows * simulator->input.nColumns; index++)
+            octetsClear(&simulator->input.octets[index]);
+        free(simulator->input.octets);
+    }
     if (simulator->fmu) fmuUnload(simulator->fmu);
     scratchRelease();
 }

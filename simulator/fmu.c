@@ -365,10 +365,25 @@ static int readModelDescription(Fmu* fmu, char* errorBuffer, size_t errorBufferS
             entry->shift = text ? atof(text) : 0.0;
         }
 
-        /* A Binary start value may also be given as a child element */
+        /* String and Binary start values are given as Start child elements,
+           one per array element */
         if (!entry->start) {
-            XmlElement* start = xmlChild(variable, "Start");
-            if (start) entry->start = utilStrdup(xmlAttribute(start, "value"));
+            XmlElement* start;
+            size_t count = 0;
+            for (start = xmlChild(variable, "Start"); start; start = xmlNext(start, "Start")) count++;
+            if (count > 0) {
+                entry->starts = (char**)calloc(count, sizeof(char*));
+                if (!entry->starts) {
+                    setError(errorBuffer, errorBufferSize, "Out of memory");
+                    xmlFree(root);
+                    return -1;
+                }
+                for (start = xmlChild(variable, "Start"); start; start = xmlNext(start, "Start")) {
+                    const char* value = xmlAttribute(start, "value");
+                    entry->starts[entry->nStarts++] = utilStrdup(value ? value : "");
+                }
+                entry->start = utilStrdup(entry->starts[0]);
+            }
         }
     }
 
@@ -475,7 +490,10 @@ void fmuUnload(Fmu* fmu)
     if (fmu->libraryHandle) FREE_LIBRARY(fmu->libraryHandle);
     for (index = 0; index < fmu->nVariables; index++) {
         free(fmu->variables[index].name);
+        size_t start;
         free(fmu->variables[index].start);
+        for (start = 0; start < fmu->variables[index].nStarts; start++) free(fmu->variables[index].starts[start]);
+        free(fmu->variables[index].starts);
         free(fmu->variables[index].clocks);
     }
     free(fmu->variables);

@@ -51,6 +51,8 @@ typedef struct {
     FmuVariableType type;
     FmuCausality causality;
     char* start;                    /* start attribute as written, or NULL */
+    char** starts;                  /* values of the Start elements of String and Binary variables */
+    size_t nStarts;
     size_t nValues;                 /* number of array elements, 0 if unknown */
 
     /* Clocks this variable is associated with, from the clocks attribute */

@@ -1,0 +1,4 @@
+time,StringInput,BinaryInput
+0,"x, ""quoted""",0102ab
+0.02,"multi
+line",""

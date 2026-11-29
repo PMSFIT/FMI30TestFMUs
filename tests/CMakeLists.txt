@@ -40,4 +40,18 @@ if(WITH_SIMULATOR)
       endforeach()
     endforeach()
   endforeach()
+
+  add_test(NAME SimpleVariableTestSim-strings
+    COMMAND ${CMAKE_COMMAND} -DSIMULATOR=$<TARGET_FILE:fmi3sim>
+      -DFMU=${CMAKE_BINARY_DIR}/SimpleVariableTest/SimpleVariableTest.fmu
+      -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/strings.csv
+      -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/SimpleVariableTestSim-strings.csv
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/check_strings.cmake)
+
+  add_test(NAME SimpleArrayTestSim-binary
+    COMMAND ${CMAKE_COMMAND} -DSIMULATOR=$<TARGET_FILE:fmi3sim>
+      -DFMU=${CMAKE_BINARY_DIR}/SimpleArrayTest/SimpleArrayTest.fmu
+      -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/binary_array.csv
+      -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/SimpleArrayTestSim-binary.csv
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/check_binary_array.cmake)
 endif()

@@ -62,9 +62,28 @@ The first column of the input file holds the time, whatever its header.  The
 other columns are named after input variables of the FMU; for arrays the
 elements are addressed as `<variable>[<index>]`, with the index counting from 0
 over the flattened array.  Rows must be ordered by time.  Values are applied
-with sample-and-hold semantics from the time of their row on; an empty cell
-keeps the previous value.  Boolean values can be given as `0`/`1` or
-`false`/`true`.
+with sample-and-hold semantics from the time of their row on.
+
+The file follows the usual CSV conventions of RFC 4180, with values
+represented as follows:
+
+| Type | Representation | Example |
+| ---- | -------------- | ------- |
+| numeric | decimal number | `-1.5e3` |
+| `Boolean` | `0`/`1` or `false`/`true` | `true` |
+| `String` | double quoted string, with embedded quotes doubled; may contain commas and line breaks | `"say ""hi"", then"` |
+| `Binary` | hexadecimal octets without quotes, as in `xs:hexBinary`; `""` for an empty binary | `0102AB` |
+
+An empty cell keeps the previous value for all types, while `""` sets an
+empty `String` or `Binary`.  Lines starting with `#` are ignored.
+
+For example:
+
+```csv
+time,StringInput,BinaryInput,Float64Input
+0,"x, ""quoted""",0102ab,1
+0.02,,"",2
+```
 
 A column named after a triggered input clock activates that clock at the
 times of the rows holding `1`, while `0` leaves the clock inactive:
@@ -90,8 +109,10 @@ Recorded results
 ----------------
 
 The CSV file starts with the simulation time, followed by one column per
-numeric output of the FMU, with array outputs contributing one column per
-element named `<variable>[<index>]`.  The last columns hold one column per
+output of the FMU, with array outputs contributing one column per element
+named `<variable>[<index>]`.  Values use the representations of the input
+file, with `String` values always double quoted and `Binary` values written
+as upper case hexadecimal octets, or `""` if empty.  The last columns hold one column per
 input and output clock, named after the clock, containing `1` at the times the
 clock is active and `0` otherwise.
 
@@ -133,8 +154,6 @@ Limitations
 -----------
 
 * Only FMI 3.0 Co-Simulation FMUs are supported; there is no FMI 2.0 import.
-* Only numeric and Boolean variables are set and recorded; `String` and
-  `Binary` variables are ignored.
 * Parameters cannot be changed; the FMU uses the start values of its model
   description.
 * Periodic clock activations or input file triggers that do not fall on a
