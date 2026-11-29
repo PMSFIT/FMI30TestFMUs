@@ -1,4 +1,4 @@
-foreach(model ClockedPartitionTest TriggeredPartitionTest EventCoSimTest)
+foreach(model ClockedPartitionTest TriggeredPartitionTest CountdownPartitionTest EventCoSimTest)
   add_executable(${model}DiscreteStates discrete_states.c)
   target_link_libraries(${model}DiscreteStates PRIVATE ${model}BCS)
   target_compile_definitions(${model}DiscreteStates PRIVATE TEST_${model})
@@ -12,10 +12,11 @@ endforeach()
 
 if(WITH_SIMULATOR)
   # Run fmi3sim with step sizes that place events on, and inside, communication steps.
-  foreach(model BasicCoSimTest EventCoSimTest ClockedPartitionTest TriggeredPartitionTest)
+  foreach(model BasicCoSimTest EventCoSimTest ClockedPartitionTest TriggeredPartitionTest
+      CountdownPartitionTest)
     set(fmu ${CMAKE_BINARY_DIR}/${model}/${model}.fmu)
     set(input)
-    if(model STREQUAL "TriggeredPartitionTest")
+    if(model MATCHES "^(Triggered|Countdown)PartitionTest$")
       set(input -i ${CMAKE_CURRENT_SOURCE_DIR}/triggers.csv)
     endif()
     if(model STREQUAL "BasicCoSimTest")
@@ -54,4 +55,49 @@ if(WITH_SIMULATOR)
       -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/binary_array.csv
       -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/SimpleArrayTestSim-binary.csv
       -P ${CMAKE_CURRENT_SOURCE_DIR}/check_binary_array.cmake)
+
+  # Check the activation times of the countdown clock, including a restart of
+  # the countdown, also with steps that do not hit them.
+  foreach(mode event early evaluate)
+    if(mode STREQUAL "early")
+      set(args "-m event -e")
+    elseif(mode STREQUAL "evaluate")
+      set(args "-m event -E")
+    else()
+      set(args "-m event")
+    endif()
+    foreach(step 0.02 0.03 0.05)
+      set(name CountdownPartitionTestSim-countdown-${mode}-${step})
+      add_test(NAME ${name}
+        COMMAND ${CMAKE_COMMAND} -DSIMULATOR=$<TARGET_FILE:fmi3sim>
+          "-DARGS=${args} -s ${step} -t 0.3"
+          "-DEXPECTED1=0.04;0.05;0.13" "-DEXPECTED2=0.07;0.15"
+          -DFMU=${CMAKE_BINARY_DIR}/CountdownPartitionTest/CountdownPartitionTest.fmu
+          -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/countdown.csv
+          -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/${name}.csv
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/check_countdown.cmake)
+    endforeach()
+  endforeach()
+
+  # A countdown shorter than the tolerance derived from the step size must
+  # still expire in a later event mode, after a correspondingly short step.
+  add_test(NAME CountdownPartitionTestSim-countdown-short
+    COMMAND ${CMAKE_COMMAND} -DSIMULATOR=$<TARGET_FILE:fmi3sim>
+      "-DARGS=-m event -s 20000 -t 40000"
+      -DEXPECTED1=20000 -DEXPECTED2=20000.02
+      -DFMU=${CMAKE_BINARY_DIR}/CountdownPartitionTest/CountdownPartitionTest.fmu
+      -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/countdown_short.csv
+      -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/CountdownPartitionTestSim-countdown-short.csv
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/check_countdown.cmake)
+
+  # A communication point just before the expiry, within the tolerance, must
+  # not activate the countdown clock prematurely.
+  add_test(NAME CountdownPartitionTestSim-countdown-before-expiry
+    COMMAND ${CMAKE_COMMAND} -DSIMULATOR=$<TARGET_FILE:fmi3sim>
+      "-DARGS=-m event -s 0.05 -t 0.1"
+      -DEXPECTED1=0.04 -DEXPECTED2=0.06
+      -DFMU=${CMAKE_BINARY_DIR}/CountdownPartitionTest/CountdownPartitionTest.fmu
+      -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/countdown_before_expiry.csv
+      -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/CountdownPartitionTestSim-countdown-before-expiry.csv
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/check_countdown.cmake)
 endif()

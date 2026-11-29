@@ -11,6 +11,8 @@ It supports
 * event mode co-simulation, with and without early return,
 * periodic input clocks, with constant, fixed or tunable intervals, which are
   activated by the simulator,
+* countdown input clocks, which are activated by the simulator when the
+  countdown reported by the FMU expires,
 * triggered input clocks, which are activated from an input file, and
 * output clocks, whose activations are recorded.
 
@@ -97,8 +99,8 @@ time,Partition1Input,Partition1Clock
 ```
 
 Clocked inputs are only set while their clock is active.  Columns that do not
-match an input of the FMU, and columns of periodic or output clocks, are
-reported and ignored.
+match an input of the FMU, and columns of periodic, countdown or output
+clocks, are reported and ignored.
 
 If the FMU can handle a variable communication step size, the communication
 steps are shortened so that every row of the input file is applied at its
@@ -128,14 +130,15 @@ After initialization, the master repeats the following at every communication
 point:
 
 1. apply the rows of the input file that are due and set the unclocked inputs,
-2. in event mode co-simulation, enter event mode if a periodic clock is due, a
-   clock is triggered by the input file, the FMU requested event handling or a
-   time event it announced through `nextEventTime` is reached.  In event mode
-   the master activates the input clocks with `fmi3SetClock`, sets the active
-   clocked inputs, queries the output clocks with `fmi3GetClock`, optionally
-   calls `fmi3EvaluateDiscreteStates`, reads the active clocked outputs and
-   iterates `fmi3UpdateDiscreteStates` until the discrete states settle,
-   before returning to step mode,
+2. in event mode co-simulation, enter event mode if a periodic clock is due,
+   the countdown of a countdown clock expires, a clock is triggered by the
+   input file, the FMU requested event handling or a time event it announced
+   through `nextEventTime` is reached.  In event mode the master activates the
+   input clocks with `fmi3SetClock`, sets the active clocked inputs, queries
+   the output clocks with `fmi3GetClock`, optionally calls
+   `fmi3EvaluateDiscreteStates`, reads the active clocked outputs, iterates
+   `fmi3UpdateDiscreteStates` until the discrete states settle and queries
+   the countdowns of the countdown clocks, before returning to step mode,
 3. read the outputs and record the sample, and
 4. advance the FMU with `fmi3DoStep` to the next communication point.
 
@@ -144,9 +147,21 @@ Clocks with a fixed or tunable interval, or without a default interval, are
 queried with `fmi3GetIntervalDecimal` and `fmi3GetShiftDecimal`; tunable
 intervals are queried again after every event mode.
 
+Countdown clocks are queried with `fmi3GetIntervalDecimal` in initialization
+mode, for a countdown from the start time, and at the end of every event mode.
+The qualifier `fmi3IntervalChanged` (re)starts the countdown, which expires
+`interval` seconds after the current time, while
+`fmi3IntervalUnchanged` and `fmi3IntervalNotYetKnown` leave a running
+countdown as it is.  A countdown clock is activated once when its countdown
+expires; a countdown of zero activates it within the same event mode, before
+the master returns to step mode.  A positive countdown expires in a later
+event mode, after a step that ends exactly at its expiry; the clock is never
+activated before that, not even at a communication point within the time
+tolerance derived from the step size.
+
 If the FMU can handle a variable communication step size, a step ends early
-at the next periodic clock activation, input file row, output sample, time
-event or the stop time.  With early return allowed, the FMU may end a step
+at the next periodic or countdown clock activation, input file row, output
+sample, time event or the stop time.  With early return allowed, the FMU may end a step
 before the requested communication point.  The master then continues from the
 returned `lastSuccessfulTime`, which must lie within the step.
 
@@ -156,9 +171,9 @@ Limitations
 * Only FMI 3.0 Co-Simulation FMUs are supported; there is no FMI 2.0 import.
 * Parameters cannot be changed; the FMU uses the start values of its model
   description.
-* Periodic clock activations or input file triggers that do not fall on a
-  communication point of an FMU with a fixed step size are delayed to the next
-  communication point.
+* Periodic or countdown clock activations or input file triggers that do not
+  fall on a communication point of an FMU with a fixed step size are delayed
+  to the next communication point.
 * FMU archives have to be plain ZIP archives without ZIP64 records.
 
 Source layout

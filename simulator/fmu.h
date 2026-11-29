@@ -62,6 +62,7 @@ typedef struct {
     /* Only meaningful for variables of type FMU_TYPE_CLOCK */
     int periodic;                   /* constant, fixed or tunable interval variability */
     int intervalQueried;            /* fixed or tunable, so the interval can be queried */
+    int countdown;                  /* countdown interval variability */
     int hasInterval;                /* intervalDecimal is given in the model description */
     double interval;
     double shift;

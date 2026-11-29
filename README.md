@@ -38,7 +38,7 @@ Simulator
 The build also produces `fmi3sim`, a small command line simulator for
 single FMI 3.0 Co-Simulation FMUs that supports basic and event mode
 co-simulation, with or without early return, as well as periodic,
-triggered and output clocks.  Inputs and triggered clock activations
+countdown, triggered and output clocks.  Inputs and triggered clock activations
 can be read from a CSV file, and outputs and clock activations are
 recorded to a CSV file:
 

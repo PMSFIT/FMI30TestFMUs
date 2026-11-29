@@ -55,6 +55,7 @@ add_subdirectory( SimpleVariableTest )
 add_subdirectory( EventCoSimTest )
 add_subdirectory( ClockedPartitionTest )
 add_subdirectory( TriggeredPartitionTest )
+add_subdirectory( CountdownPartitionTest )
 add_subdirectory( SimpleArrayTest )
 add_subdirectory( DynamicArrayTest )
 

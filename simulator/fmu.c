@@ -358,6 +358,7 @@ static int readModelDescription(Fmu* fmu, char* errorBuffer, size_t errorBufferS
             entry->periodic = text && (strcmp(text, "constant") == 0 || strcmp(text, "fixed") == 0 ||
                                        strcmp(text, "tunable") == 0);
             entry->intervalQueried = text && (strcmp(text, "fixed") == 0 || strcmp(text, "tunable") == 0);
+            entry->countdown = text && strcmp(text, "countdown") == 0;
             text = xmlAttribute(variable, "intervalDecimal");
             entry->hasInterval = text != NULL;
             entry->interval = text ? atof(text) : 0.0;

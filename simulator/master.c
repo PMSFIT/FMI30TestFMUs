@@ -12,8 +12,9 @@
  * both with and without early return from fmi3DoStep being allowed.
  *
  * Periodic input clocks are activated by the master according to their
- * interval and shift, triggered input clocks whenever the input file asks for
- * it, and output clocks are polled in every event mode.
+ * interval and shift, countdown input clocks when the countdown reported by
+ * the FMU in event mode expires, triggered input clocks whenever the input
+ * file asks for it, and output clocks are polled in every event mode.
  *
  * Inputs are read from and outputs written to CSV files, with String values
  * as double quoted strings and Binary values as hexadecimal octets.
@@ -66,13 +67,17 @@ typedef struct {
     const FmuVariable* variable;
     int input;                  /* input clock, activated by the master */
     int periodic;
-    int scheduled;              /* the interval of the periodic clock is known */
+    int countdown;              /* countdown clock, scheduled by the FMU */
+    int scheduled;              /* the interval of the periodic clock is known,
+                                   or the countdown of the countdown clock runs */
     double interval;
     double shift;
-    double base;                /* time of the first activation of the schedule */
+    double base;                /* time of the first activation of the schedule,
+                                   or the tick of a running countdown */
     unsigned long activations;  /* activations performed since base */
     int triggerPending;         /* activation requested by the input file */
-    int active;                 /* active at the current communication point */
+    int active;                 /* active in the current event iteration */
+    int recorded;               /* active at the current communication point */
 } Clock;
 
 typedef struct {
@@ -575,6 +580,7 @@ static int buildModel(Simulator* simulator)
             clock->variable = variable;
             clock->input = variable->causality == FMU_CAUSALITY_INPUT;
             clock->periodic = clock->input && variable->periodic;
+            clock->countdown = clock->input && variable->countdown;
             clock->interval = variable->interval;
             clock->shift = variable->shift;
         } else {
@@ -790,6 +796,9 @@ static int mapInputColumn(Simulator* simulator, const char* name, InputColumn* c
         } else if (simulator->clocks[clock].periodic) {
             warn("Input file column %s is a periodic clock, which is activated by the "
                  "simulator according to its interval, and is ignored", name);
+        } else if (simulator->clocks[clock].countdown) {
+            warn("Input file column %s is a countdown clock, which is activated by the "
+                 "simulator when the countdown of the FMU expires, and is ignored", name);
         } else {
             column->clock = clock;
         }
@@ -1056,7 +1065,7 @@ static void updateClockSchedules(Simulator* simulator, double time)
         fmi3IntervalQualifier qualifier = fmi3IntervalUnchanged;
 
         if (!clock->periodic || !clock->variable->intervalQueried) continue;
-        if (!clock->active && clock->scheduled) continue;
+        if (!clock->recorded && clock->scheduled) continue;
         if (fmu->getIntervalDecimal(simulator->instance, &vr, 1, &interval, &qualifier) > fmi3Warning) continue;
 
         if ((qualifier == fmi3IntervalChanged || !clock->scheduled) &&
@@ -1072,7 +1081,69 @@ static void updateClockSchedules(Simulator* simulator, double time)
 
 static double nextClockActivation(const Clock* clock)
 {
+    if (clock->countdown) return clock->base;
     return clock->base + (double)clock->activations * clock->interval;
+}
+
+/* Query the countdowns of the countdown clocks in event mode: a changed
+   interval (re)starts the countdown, which expires interval seconds from now,
+   while unchanged or not yet known intervals leave the countdown as it is */
+static int queryCountdownClocks(Simulator* simulator, double time)
+{
+    const Fmu* fmu = simulator->fmu;
+    size_t index;
+
+    for (index = 0; index < simulator->nClocks; index++) {
+        Clock* clock = &simulator->clocks[index];
+        fmi3ValueReference vr = clock->variable->valueReference;
+        fmi3Float64 interval = 0.0;
+        fmi3IntervalQualifier qualifier = fmi3IntervalNotYetKnown;
+
+        if (!clock->countdown) continue;
+        if (!fmu->getIntervalDecimal) {
+            fail("The FMU has countdown clocks but does not export fmi3GetIntervalDecimal");
+            return -1;
+        }
+        if (fmu->getIntervalDecimal(simulator->instance, &vr, 1, &interval, &qualifier) > fmi3Warning) {
+            fail("Cannot query the countdown of clock %s at %g", clock->variable->name, time);
+            return -1;
+        }
+        if (qualifier != fmi3IntervalChanged) continue;
+        if (interval < 0.0) {
+            warn("Clock %s reports the negative countdown %g at %g, which is ignored",
+                 clock->variable->name, interval, time);
+            continue;
+        }
+        trace("t=%g: clock %s counts down to %g", time, clock->variable->name, time + interval);
+        clock->scheduled = 1;
+        clock->base = time + interval;
+    }
+    return 0;
+}
+
+/* Activate the countdown clocks whose countdown has expired at the given time */
+static int markExpiredCountdowns(Simulator* simulator, double time)
+{
+    const double tolerance = simulator->tolerance;
+    size_t index;
+    int count = 0;
+
+    for (index = 0; index < simulator->nClocks; index++) {
+        Clock* clock = &simulator->clocks[index];
+        if (!clock->countdown || !clock->scheduled) continue;
+        /* Never activate a countdown clock before its countdown has expired:
+           steps are cut exactly at the expiry, so no tolerance is needed */
+        if (clock->base > time) continue;
+        if (!simulator->warnedAboutClockGrid && fabs(clock->base - time) > tolerance) {
+            warn("Clock %s activates at %g, which is not a communication point; "
+                 "its activation is delayed to %g", clock->variable->name, clock->base, time);
+            simulator->warnedAboutClockGrid = 1;
+        }
+        clock->active = 1;
+        clock->scheduled = 0;
+        count++;
+    }
+    return count;
 }
 
 /* Mark the input clocks that are due at the given communication point */
@@ -1110,7 +1181,7 @@ static int markDueClocks(Simulator* simulator, double time)
 
         if (clock->active) count++;
     }
-    return count;
+    return count + markExpiredCountdowns(simulator, time);
 }
 
 /*
@@ -1160,7 +1231,7 @@ static int handleEvents(Simulator* simulator, double time, int* handled)
     fmi3Boolean nextEventTimeDefined = fmi3False;
     fmi3Float64 nextEventTime = 0.0;
     size_t index;
-    int iteration = 0;
+    int iteration, round = 0;
     int dueClocks, activeOutputClocks = 0;
     int timeEvent, stepEvent;
 
@@ -1185,76 +1256,102 @@ static int handleEvents(Simulator* simulator, double time, int* handled)
     simulator->eventPending = 0;
     if (timeEvent) simulator->nextEventTimeDefined = 0;
 
-    for (index = 0; index < simulator->nClocks; index++) {
-        Clock* clock = &simulator->clocks[index];
-        fmi3ValueReference vr = clock->variable->valueReference;
-        fmi3Clock activeValue = fmi3ClockActive;
+    /* Countdowns expiring immediately activate their clocks in a further round
+       of the same event mode */
+    for (;;) {
+        int expired;
 
-        if (!clock->input || !clock->active) continue;
-        if (!fmu->setClock) {
-            fail("The FMU has input clocks but does not export fmi3SetClock");
-            return -1;
+        for (index = 0; index < simulator->nClocks; index++) {
+            Clock* clock = &simulator->clocks[index];
+            if (clock->active) clock->recorded = 1;
         }
-        trace("t=%g: activating clock %s", time, clock->variable->name);
-        if (fmu->setClock(simulator->instance, &vr, 1, &activeValue) > fmi3Warning) {
-            fail("Cannot activate clock %s at %g", clock->variable->name, time);
-            return -1;
-        }
-    }
 
-    if (setInputs(simulator, SELECT_ACTIVE_CLOCKED, time) != 0) return -1;
+        for (index = 0; index < simulator->nClocks; index++) {
+            Clock* clock = &simulator->clocks[index];
+            fmi3ValueReference vr = clock->variable->valueReference;
+            fmi3Clock activeValue = fmi3ClockActive;
 
-    for (index = 0; index < simulator->nClocks; index++) {
-        Clock* clock = &simulator->clocks[index];
-        fmi3ValueReference vr = clock->variable->valueReference;
-        fmi3Clock value = fmi3ClockInactive;
-
-        if (clock->input || !fmu->getClock) continue;
-        if (fmu->getClock(simulator->instance, &vr, 1, &value) > fmi3Warning) {
-            fail("Cannot read clock %s at %g", clock->variable->name, time);
-            return -1;
-        }
-        clock->active = value ? 1 : 0;
-        if (clock->active) {
-            trace("t=%g: output clock %s is active", time, clock->variable->name);
-            activeOutputClocks++;
-        }
-    }
-
-    if (simulator->options->evaluate) {
-        if (fmu->providesEvaluateDiscreteStates && fmu->evaluateDiscreteStates) {
-            if (fmu->evaluateDiscreteStates(simulator->instance) > fmi3Warning) {
-                fail("Cannot evaluate the discrete states at %g", time);
+            if (!clock->input || !clock->active) continue;
+            if (!fmu->setClock) {
+                fail("The FMU has input clocks but does not export fmi3SetClock");
                 return -1;
             }
-        } else if (!simulator->warnedAboutEvaluate) {
-            warn("The FMU does not provide fmi3EvaluateDiscreteStates, so it is not called");
-            simulator->warnedAboutEvaluate = 1;
+            trace("t=%g: activating clock %s", time, clock->variable->name);
+            if (fmu->setClock(simulator->instance, &vr, 1, &activeValue) > fmi3Warning) {
+                fail("Cannot activate clock %s at %g", clock->variable->name, time);
+                return -1;
+            }
         }
-    }
 
-    /* Clocked outputs can only be read while their clock is active */
-    if (readOutputs(simulator, SELECT_ACTIVE_CLOCKED, time) != 0) return -1;
+        if (setInputs(simulator, SELECT_ACTIVE_CLOCKED, time) != 0) return -1;
 
-    if (!fmu->updateDiscreteStates) {
-        fail("The FMU has an event mode but does not export fmi3UpdateDiscreteStates");
-        return -1;
-    }
-    while (needUpdate && iteration++ < MAX_EVENT_ITERATIONS) {
-        if (fmu->updateDiscreteStates(simulator->instance, &needUpdate, &terminate,
-                                      &nominalsChanged, &valuesChanged,
-                                      &nextEventTimeDefined, &nextEventTime) > fmi3Warning) {
-            fail("Cannot update the discrete states at %g", time);
+        for (index = 0; index < simulator->nClocks; index++) {
+            Clock* clock = &simulator->clocks[index];
+            fmi3ValueReference vr = clock->variable->valueReference;
+            fmi3Clock value = fmi3ClockInactive;
+
+            if (clock->input || !fmu->getClock) continue;
+            if (fmu->getClock(simulator->instance, &vr, 1, &value) > fmi3Warning) {
+                fail("Cannot read clock %s at %g", clock->variable->name, time);
+                return -1;
+            }
+            clock->active = value ? 1 : 0;
+            if (clock->active) {
+                trace("t=%g: output clock %s is active", time, clock->variable->name);
+                clock->recorded = 1;
+                activeOutputClocks++;
+            }
+        }
+
+        if (simulator->options->evaluate) {
+            if (fmu->providesEvaluateDiscreteStates && fmu->evaluateDiscreteStates) {
+                if (fmu->evaluateDiscreteStates(simulator->instance) > fmi3Warning) {
+                    fail("Cannot evaluate the discrete states at %g", time);
+                    return -1;
+                }
+            } else if (!simulator->warnedAboutEvaluate) {
+                warn("The FMU does not provide fmi3EvaluateDiscreteStates, so it is not called");
+                simulator->warnedAboutEvaluate = 1;
+            }
+        }
+
+        /* Clocked outputs can only be read while their clock is active */
+        if (readOutputs(simulator, SELECT_ACTIVE_CLOCKED, time) != 0) return -1;
+
+        if (!fmu->updateDiscreteStates) {
+            fail("The FMU has an event mode but does not export fmi3UpdateDiscreteStates");
             return -1;
         }
-        if (terminate) {
-            printf("The FMU requested termination at %g s\n", time);
-            simulator->terminated = 1;
-            break;
+        needUpdate = fmi3True;
+        iteration = 0;
+        while (needUpdate && iteration++ < MAX_EVENT_ITERATIONS) {
+            if (fmu->updateDiscreteStates(simulator->instance, &needUpdate, &terminate,
+                                          &nominalsChanged, &valuesChanged,
+                                          &nextEventTimeDefined, &nextEventTime) > fmi3Warning) {
+                fail("Cannot update the discrete states at %g", time);
+                return -1;
+            }
+            if (terminate) {
+                printf("The FMU requested termination at %g s\n", time);
+                simulator->terminated = 1;
+                break;
+            }
         }
+        if (needUpdate && !terminate)
+            warn("The discrete states did not settle at %g", time);
+        if (simulator->terminated) break;
+
+        if (queryCountdownClocks(simulator, time) != 0) return -1;
+        for (index = 0; index < simulator->nClocks; index++) simulator->clocks[index].active = 0;
+        expired = markExpiredCountdowns(simulator, time);
+        if (expired == 0) break;
+        if (++round > MAX_EVENT_ITERATIONS) {
+            fail("The countdown clocks keep expiring at %g", time);
+            return -1;
+        }
+        dueClocks += expired;
+        trace("t=%g: countdown clocks expire immediately", time);
     }
-    if (needUpdate && !terminate)
-        warn("The discrete states did not settle at %g", time);
 
     if (nextEventTimeDefined) {
         if (nextEventTime > time + tolerance) {
@@ -1315,9 +1412,11 @@ static double nextCommunicationPoint(const Simulator* simulator, double time)
             for (index = 0; index < simulator->nClocks; index++) {
                 const Clock* clock = &simulator->clocks[index];
                 double activation;
-                if (!clock->periodic || !clock->scheduled) continue;
+                if ((!clock->periodic && !clock->countdown) || !clock->scheduled) continue;
                 activation = nextClockActivation(clock);
-                if (activation > time + tolerance && activation < next) next = activation;
+                /* Countdowns may be shorter than the tolerance */
+                if ((clock->countdown ? activation > time : activation > time + tolerance) &&
+                    activation < next) next = activation;
             }
         }
 
@@ -1393,7 +1492,7 @@ static void writeSample(const Simulator* simulator, FILE* file, double time)
         writeValue(file, &simulator->outputs[column->port], column->element);
     }
     for (index = 0; index < simulator->nClocks; index++)
-        fprintf(file, ",%d", simulator->clocks[index].active ? 1 : 0);
+        fprintf(file, ",%d", simulator->clocks[index].recorded ? 1 : 0);
     fputc('\n', file);
 }
 
@@ -1410,7 +1509,10 @@ static void recordSample(Simulator* simulator, FILE* output, double time, int fo
 static void clearClockActivity(Simulator* simulator)
 {
     size_t index;
-    for (index = 0; index < simulator->nClocks; index++) simulator->clocks[index].active = 0;
+    for (index = 0; index < simulator->nClocks; index++) {
+        simulator->clocks[index].active = 0;
+        simulator->clocks[index].recorded = 0;
+    }
 }
 
 static int runLoop(Simulator* simulator, FILE* output, double* endTime)
@@ -1483,7 +1585,7 @@ static int runLoop(Simulator* simulator, FILE* output, double* endTime)
 
         /* An early return may not make any progress, which is fine as long as
            the FMU eventually does */
-        if (reached <= time + tolerance) {
+        if (reached <= time) {
             if (++stalls > MAX_EVENT_ITERATIONS) {
                 fail("The FMU does not make any progress at %g", time);
                 return -1;
@@ -1534,6 +1636,10 @@ static int instantiateAndInitialize(Simulator* simulator)
     if (advanceInputs(simulator, simulator->startTime) != 0) return -1;
     if (setInputs(simulator, SELECT_ALL, simulator->startTime) != 0) return -1;
     if (readOutputs(simulator, SELECT_ALL, simulator->startTime) != 0) return -1;
+
+    /* The first countdown, relative to the start time, must be queried in
+       initialization mode */
+    if (simulator->eventModeUsed && queryCountdownClocks(simulator, simulator->startTime) != 0) return -1;
 
     if (fmu->exitInitializationMode(simulator->instance) > fmi3Warning) {
         fail("Cannot exit initialization mode");
