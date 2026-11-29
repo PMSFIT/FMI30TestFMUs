@@ -58,6 +58,11 @@ add_subdirectory( TriggeredPartitionTest )
 add_subdirectory( SimpleArrayTest )
 add_subdirectory( DynamicArrayTest )
 
+option(WITH_SIMULATOR "Build the fmi3sim command line simulator" ON)
+if(WITH_SIMULATOR)
+	add_subdirectory( simulator )
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
   add_subdirectory(tests)
