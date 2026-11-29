@@ -236,6 +236,27 @@ void error_log(SimpleArrayTest component, const char* format, ...) {
                       FMI_STRING_CONCAT((a)[1][2],(b)[1][2],(c)[1][2]); \
                     } while(0)
 
+/* Set each element of a binary array to the corresponding input element,
+   XORed byte by byte with the repeated corresponding block element, or
+   copied if the block element is empty or no block is given */
+static void BinaryXorAll(my3Binary output[2][3], size_t outputSizes[2][3],
+                         my3Binary input[2][3], size_t inputSizes[2][3],
+                         my3Binary block[2][3], size_t blockSizes[2][3])
+{
+    size_t i, j, k;
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 3; j++) {
+            size_t size = inputSizes[i][j];
+            size_t blockSize = block ? blockSizes[i][j] : 0;
+            free(output[i][j]);
+            output[i][j] = size ? (my3Binary)malloc(size) : NULL;
+            outputSizes[i][j] = output[i][j] ? size : 0;
+            for (k = 0; k < outputSizes[i][j]; k++)
+                output[i][j][k] = blockSize ? (fmi3Byte)(input[i][j][k] ^ block[i][j][k % blockSize]) : input[i][j][k];
+        }
+    }
+}
+
 fmi3Status doInit(SimpleArrayTest component)
 {
     int i;
@@ -531,25 +552,12 @@ fmi3Status doInitCalc(SimpleArrayTest component)
 
     StringConcatAll(component->string_vars[FMI_STRING_STRINGCALCULATEDPARAMETER_IDX],
         component->string_vars[FMI_STRING_STRINGPARAMETER_IDX],component->string_vars[FMI_STRING_STRINGCONSTANT_IDX]);
-#if 0
-    free(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
-    component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX];
-    if (component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]) {
-        component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=malloc(component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
-        if (component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX]) {
-            fmi3Binary input = component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX];
-            fmi3Binary block = component->binary_vars[FMI_BINARY_BINARYCONSTANT_IDX];
-            fmi3Byte* output = component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX];
-            size_t blocklen = component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX];
-            size_t outputlen = component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX];
-            size_t i,j;
-            for (i=0,j=0;i<outputlen;i++,j=(j+1)%blocklen)
-                output[i] = input[i] ^ block[j];
-        } else
-            memcpy(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
-    } else
-        component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=NULL;
-#endif
+    BinaryXorAll(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],
+        component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX],
+        component->binary_vars[FMI_BINARY_BINARYCONSTANT_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX]);
     return fmi3OK;
 }
 
@@ -601,33 +609,17 @@ fmi3Status doCalc(SimpleArrayTest component, fmi3Float64 currentCommunicationPoi
 
     StringConcatAll(component->string_vars[FMI_STRING_STRINGOUTPUT_IDX],
         component->string_vars[FMI_STRING_STRINGINPUT_IDX],component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
-#if 0
-    free(component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX]);
-    component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]=component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX];
-    if (component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]) {
-        component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX]=malloc(component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]);
-        memcpy(component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX],component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]);
-    } else
-        component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX]=NULL;
-
-    free(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]);
-    component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]=component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX];
-    if (component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]) {
-        component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]=malloc(component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]);
-        if (component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX]) {
-            fmi3Binary input = component->binary_vars[FMI_BINARY_BINARYINPUT_IDX];
-            fmi3Binary block = component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX];
-            fmi3Byte* output = component->binary_vars[FMI_BINARY_XOROUTPUT_IDX];
-            size_t blocklen = component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX];
-            size_t outputlen = component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX];
-            size_t i,j;
-            for (i=0,j=0;i<outputlen;i++,j=(j+1)%blocklen)
-                output[i] = input[i] ^ block[j];
-        } else
-            memcpy(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX],component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]);
-    } else
-        component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]=NULL;
-#endif
+    BinaryXorAll(component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX],
+        component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX],
+        NULL, NULL);
+    BinaryXorAll(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX],
+        component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX],
+        component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX],
+        component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX]);
     component->last_time=currentCommunicationPoint+communicationStepSize;
     SetAll(component->float64_vars[FMI_FLOAT64_TIME_IDX],component->last_time);
     *lastSuccessfulTime = component->last_time;
