@@ -217,7 +217,7 @@ fmi3Status doCalc(EventCoSimTest component, fmi3Float64 currentCommunicationPoin
     component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
         component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
 
-    if (component->event_scheduled && currentCommunicationPoint >= component->next_event_time) {
+    if (component->event_scheduled && component->next_event_time <= currentCommunicationPoint + communicationStepSize) {
         if (component->earlyReturnAllowed && component->next_event_time < currentCommunicationPoint + communicationStepSize) {
             component->last_time = component->next_event_time;
             *earlyReturn = fmi3True;
@@ -226,7 +226,7 @@ fmi3Status doCalc(EventCoSimTest component, fmi3Float64 currentCommunicationPoin
             *earlyReturn = fmi3False;
         }
         *eventHandlingNeeded = fmi3True;
-        fmi_verbose_log(component,"Event triggered at time %g.", component->last_time);
+        fmi_verbose_log(component,"Event triggered at time %g for next event at time %g.", component->last_time, component->next_event_time);
         while (component->next_event_time <= component->last_time)
             component->next_event_time += FMI_EVENT_INTERVAL;
     }

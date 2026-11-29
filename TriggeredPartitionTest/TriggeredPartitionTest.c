@@ -225,7 +225,7 @@ fmi3Status doCalc(TriggeredPartitionTest component, fmi3Float64 currentCommunica
     component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
         component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
 
-    if (component->partition2_scheduled && currentCommunicationPoint >= component->next_partition2_time) {
+    if (component->partition2_scheduled && component->next_partition2_time <= currentCommunicationPoint + communicationStepSize) {
         component->clock_vars[FMI_CLOCK_PARTITION2_IDX] = fmi3True;
         *eventHandlingNeeded = fmi3True;
         if (component->earlyReturnAllowed) {
