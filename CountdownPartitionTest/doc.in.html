@@ -21,9 +21,10 @@
        <code>Float64Input</code>, <code>Float64Output</code>,
        <code>Float64Constant</code>, <code>Float64Parameter</code>,
        <code>Float64CalculatedParameter</code>,
-       <code>Partition1Input</code>, and <code>Partition1Output</code>.</p>
+       <code>Partition1Input</code>, <code>Partition1Output</code>, and
+       <code>Partition2Output</code>.</p>
      <p>In addition, two clock-based partitions are exposed via clock
-       variables and a dedicated <code>Float64</code> input/output pair:
+       variables and dedicated <code>Float64</code> variables:
        <code>Partition1Clock</code> is a triggered input clock for
        <code>Partition1Input</code>/<code>Partition1Output</code>, and
        <code>Partition2Clock</code> is a countdown input clock. Whenever
@@ -32,12 +33,17 @@
        the importer queries with <code>fmi3GetIntervalDecimal</code> in
        event mode (qualifier <code>fmi3IntervalChanged</code>), and then
        activates <code>Partition2Clock</code> with
-       <code>fmi3SetClock</code> once the countdown has expired.</p>
+       <code>fmi3SetClock</code> once the countdown has expired.
+       <code>Partition2Output</code> is clocked by
+       <code>Partition2Clock</code> and outputs the value of
+       <code>Partition1Input</code> at the tick of
+       <code>Partition2Clock</code>.</p>
     <p>The following calculations are performed:</p>
     <ul>
       <li><code>Float64CalculatedParameter = Float64Parameter * Float64Constant</code></li>
       <li><code>Float64Output = Float64Parameter * Float64Input</code></li>
       <li><code>Partition1Output = 2 * Partition1Input</code></li>
+      <li><code>Partition2Output = Partition1Input</code> (at the tick of <code>Partition2Clock</code>)</li>
     </ul>
     <h3>Sources</h3>
     <p>Sources and more information can be found on

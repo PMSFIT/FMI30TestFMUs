@@ -60,7 +60,7 @@ static fmi3Status activate(fmi3Instance instance, fmi3ValueReference vr)
 #ifdef TEST_CountdownPartitionTest
 static int countdownIs(fmi3Instance instance, fmi3IntervalQualifier expected, fmi3Float64 interval)
 {
-    const fmi3ValueReference vr = 9;
+    const fmi3ValueReference vr = FMI_CLOCK_BASE_VR + FMI_CLOCK_PARTITION2_IDX;
     fmi3Float64 value = -1.0;
     fmi3IntervalQualifier qualifier = fmi3IntervalUnchanged;
     if (fmi3GetIntervalDecimal(instance, &vr, 1, &value, &qualifier) != fmi3OK) return 0;
@@ -95,7 +95,7 @@ int main(void)
 #ifdef TEST_ClockedPartitionTest
     const fmi3ValueReference clock1 = 10, clock2 = 11;
 #elif defined(TEST_CountdownPartitionTest)
-    const fmi3ValueReference clock1 = 8, clock2 = 9;
+    const fmi3ValueReference clock1 = 9, clock2 = 10;
     fmi3Float64 interval;
     fmi3IntervalQualifier qualifier;
     CHECK(countdownIs(instance, fmi3IntervalNotYetKnown, 0.0));
@@ -161,7 +161,10 @@ int main(void)
     CHECK(component->clock_vars[FMI_CLOCK_PARTITION2_IDX]);
     CHECK(!component->partition2_scheduled);
     CHECK(countdownIs(instance, fmi3IntervalNotYetKnown, 0.0));
+    CHECK(component->float64_vars[FMI_FLOAT64_PARTITION2OUTPUT_IDX] == 1.0);
     CHECK(update(instance) == fmi3OK);
+    /* Partition2Output holds Partition1Input of the last partition1 activation */
+    CHECK(component->float64_vars[FMI_FLOAT64_PARTITION2OUTPUT_IDX] == 5.0);
     CHECK(!component->clock_vars[FMI_CLOCK_PARTITION2_IDX]);
     CHECK(countdownIs(instance, fmi3IntervalNotYetKnown, 0.0));
 

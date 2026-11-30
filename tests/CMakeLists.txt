@@ -71,7 +71,7 @@ if(WITH_SIMULATOR)
       add_test(NAME ${name}
         COMMAND ${CMAKE_COMMAND} -DSIMULATOR=$<TARGET_FILE:fmi3sim>
           "-DARGS=${args} -s ${step} -t 0.3"
-          "-DEXPECTED1=0.04;0.05;0.13" "-DEXPECTED2=0.07;0.15"
+          "-DEXPECTED1=0.04;0.05;0.13" "-DEXPECTED2=0.07;0.15" "-DOUTPUT2=4;5"
           -DFMU=${CMAKE_BINARY_DIR}/CountdownPartitionTest/CountdownPartitionTest.fmu
           -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/countdown.csv
           -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/${name}.csv
@@ -84,7 +84,7 @@ if(WITH_SIMULATOR)
   add_test(NAME CountdownPartitionTestSim-countdown-short
     COMMAND ${CMAKE_COMMAND} -DSIMULATOR=$<TARGET_FILE:fmi3sim>
       "-DARGS=-m event -s 20000 -t 40000"
-      -DEXPECTED1=20000 -DEXPECTED2=20000.02
+      -DEXPECTED1=20000 -DEXPECTED2=20000.02 -DOUTPUT2=3
       -DFMU=${CMAKE_BINARY_DIR}/CountdownPartitionTest/CountdownPartitionTest.fmu
       -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/countdown_short.csv
       -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/CountdownPartitionTestSim-countdown-short.csv
@@ -95,7 +95,7 @@ if(WITH_SIMULATOR)
   add_test(NAME CountdownPartitionTestSim-countdown-before-expiry
     COMMAND ${CMAKE_COMMAND} -DSIMULATOR=$<TARGET_FILE:fmi3sim>
       "-DARGS=-m event -s 0.05 -t 0.1"
-      -DEXPECTED1=0.04 -DEXPECTED2=0.06
+      -DEXPECTED1=0.04 -DEXPECTED2=0.06 -DOUTPUT2=3
       -DFMU=${CMAKE_BINARY_DIR}/CountdownPartitionTest/CountdownPartitionTest.fmu
       -DINPUT=${CMAKE_CURRENT_SOURCE_DIR}/countdown_before_expiry.csv
       -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/CountdownPartitionTestSim-countdown-before-expiry.csv

@@ -178,6 +178,9 @@ fmi3Status doInit(CountdownPartitionTest component)
             case FMI_FLOAT64_PARTITION1OUTPUT_IDX:
                 component->float64_vars[i] = 2.0;
                 break;
+            case FMI_FLOAT64_PARTITION2OUTPUT_IDX:
+                component->float64_vars[i] = 1.0;
+                break;
         }
     }
     for (i = 0; i < FMI_CLOCK_VARS; i++) {
@@ -298,6 +301,9 @@ fmi3Status doCalcPartition2(CountdownPartitionTest component)
 {
     DEBUGBREAK();
 
+    /* Partition1Input keeps the value of the last activation of partition1 */
+    component->float64_vars[FMI_FLOAT64_PARTITION2OUTPUT_IDX] =
+        component->float64_vars[FMI_FLOAT64_PARTITION1INPUT_IDX];
     return fmi3OK;
 }
 
@@ -561,6 +567,13 @@ FMI3_Export fmi3Status fmi3GetFloat64(fmi3Instance instance, const fmi3ValueRefe
             fmi_verbose_log(myc,"Calculating value for Partition1Output due to access.");
             doCalcPartition1(myc);
             fmi_verbose_log(myc,"Accessed value for Partition1Output is %g.", myc->float64_vars[FMI_FLOAT64_PARTITION1OUTPUT_IDX]);
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION2OUTPUT_IDX) {
+            if (!myc->clock_vars[FMI_CLOCK_PARTITION2_IDX] && !myc->init_mode) {
+                warning_log(instance,"Allowing illegal variable access to clocked variable Partition2Output without active Partition2Clock.");
+            }
+            fmi_verbose_log(myc,"Calculating value for Partition2Output due to access.");
+            doCalcPartition2(myc);
+            fmi_verbose_log(myc,"Accessed value for Partition2Output is %g.", myc->float64_vars[FMI_FLOAT64_PARTITION2OUTPUT_IDX]);
         } else {
             fmi_verbose_log(myc,"Accessed value for variable with value reference %zu is %g.", valueReferences[i], myc->float64_vars[idx]);
         }
@@ -641,6 +654,9 @@ FMI3_Export fmi3Status fmi3SetFloat64(fmi3Instance instance, const fmi3ValueRefe
             fmi_verbose_log(myc,"Setting value for Partition1Input to %g.", values[i]);
         } else if (valueReferences[i] == FMI_FLOAT64_PARTITION1OUTPUT_IDX) {
             error_log(instance,"Illegal attempt to set value for Partition1Output variable, which is read-only.");
+            return fmi3Error;
+        } else if (valueReferences[i] == FMI_FLOAT64_PARTITION2OUTPUT_IDX) {
+            error_log(instance,"Illegal attempt to set value for Partition2Output variable, which is read-only.");
             return fmi3Error;
         } else {
             fmi_verbose_log(myc,"Setting value for variable with value reference %zu to %g.", valueReferences[i], values[i]);

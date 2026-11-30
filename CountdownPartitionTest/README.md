@@ -7,8 +7,8 @@ of countdown clocks.
 
 It is based on `TriggeredPartitionTest`, but replaces the triggered
 output clock `Partition2Clock` with a countdown clock.  The first
-partition has one `Float64` input and one `Float64` output, the other
-partition is just driven by the countdown clock:
+partition has one `Float64` input and one `Float64` output, the second
+partition, driven by the countdown clock, has one `Float64` output:
 
 - `Partition1Clock` is a triggered input clock that triggers partition1.
 - `Partition2Clock` is an input clock with `intervalVariability`
@@ -23,6 +23,9 @@ partition is just driven by the countdown clock:
   then has to activate `Partition2Clock` via `fmi3SetClock` in event
   mode when the countdown has expired.  If partition1 is triggered
   again before that, the countdown is restarted.
+- `Partition2Output` is clocked by `Partition2Clock` and outputs the
+  value of `Partition1Input` at the time `Partition2Clock` ticks, i.e.
+  the value set at the last activation of `Partition1Clock`.
 
 In contrast to `TriggeredPartitionTest` the FMU therefore never needs to
 return early or to request event handling: the importer schedules the
@@ -49,7 +52,7 @@ The FMU provides only these non-clock scalar variables:
 - `Time` (independent)
 - `Float64Input`, `Float64Output`, `Float64Constant`, `Float64Parameter`,
   `Float64CalculatedParameter`
-- `Partition1Input`, `Partition1Output`
+- `Partition1Input`, `Partition1Output`, `Partition2Output`
 
 `Float64CalculatedParameter` is computed as:
 
@@ -62,3 +65,4 @@ The FMU provides only these non-clock scalar variables:
 Partition outputs are computed as:
 
 - `Partition1Output = 2 * Partition1Input`
+- `Partition2Output = Partition1Input` (at the tick of `Partition2Clock`)
