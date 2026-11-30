@@ -6,6 +6,13 @@ This guide helps guide the implementation of FMI 3.0 support in
 simulators with existing FMI 2.0 support, using the Test FMUs from this
 repository.
 
+Besides the test FMUs, the repository provides a small reference
+importer, the command line simulator [`fmi3sim`](../simulator/README.md),
+and an automated test suite that runs the test FMUs both directly
+against their API and through `fmi3sim`. Together they show, for every
+step of the implementation path below, one way of driving the FMUs
+correctly, and the results to expect.
+
 ## Implementation Path
 
 The test FMUs in this repository are geared to provide fine-granularly
@@ -62,7 +69,10 @@ flowchart TD
   CP --> T{Need triggered clocks?}
   T -- Yes --> TP[TriggeredPartitionTest]
   T -- No --> C
-  TP --> C
+  TP --> CD{Need countdown clocks?}
+  CD -- Yes --> CDP[CountdownPartitionTest]
+  CD -- No --> C
+  CDP --> C
   C --> SV[SimpleVariableTest]
   SV --> E{Need arrays?}
   E -- Yes --> SA[SimpleArrayTest]
@@ -79,6 +89,75 @@ flowchart TD
   H --> No --> X
   VL --> X
 ```
+
+### Reference Simulator and Tests
+
+The reference simulator `fmi3sim` (see
+[simulator/README.md](../simulator/README.md)) is a self-contained,
+dependency-free C implementation of a co-simulation master for a single
+FMI 3.0 Co-Simulation FMU. It is built together with the test FMUs
+(unless switched off with `-DWITH_SIMULATOR=OFF`) and covers the
+importer side of Phases 1 and 2 of this guide:
+
+- basic co-simulation (`-m basic`) and event mode co-simulation
+  (`-m event`), with or without early return (`-e`), and optionally
+  calling `fmi3EvaluateDiscreteStates` before `fmi3UpdateDiscreteStates`
+  (`-E`),
+- periodic input clocks with `constant`, `fixed` or `tunable` intervals,
+  countdown input clocks, triggered input clocks and output clocks,
+- all scalar data types and fixed-size arrays, with `String` and
+  `Binary` values in the CSV files represented as double quoted strings
+  and `xs:hexBinary`-like hexadecimal octets, respectively.
+
+Inputs, including the activations of triggered input clocks, are read
+from a CSV file (`-i`), and outputs as well as the activations of all
+input and output clocks are recorded to a CSV file (`-o`), with one
+column per clock holding `1` while it is active and `0` otherwise. The
+master algorithm in [`master.c`](../simulator/master.c) is kept compact
+and commented, so it can be read as a worked example of the FMI 3.0 event
+mode and clock handling sequence, which the
+[simulator README](../simulator/README.md#master-algorithm) summarizes.
+
+Implementors can use `fmi3sim` in two ways:
+
+- as a reference for the order of API calls, for example by running it
+  with `-v` to trace the master algorithm and `-l` to enable the logging
+  of the FMU (which needs the FMUs to be built with `PUBLIC_LOGGING`,
+  and additionally `VERBOSE_FMI_LOGGING` to log every API call), and
+- as an oracle, by simulating a test FMU with the same inputs, step size
+  and mode in both `fmi3sim` and their own implementation and comparing
+  the recorded outputs and clock activations.
+
+The test suite in [`tests`](../tests) is run with `ctest` after the
+build and contains:
+
+- `<FMU>DiscreteStates` tests ([discrete_states.c](../tests/discrete_states.c)),
+  which call the event mode and clock API of `EventCoSimTest`,
+  `ClockedPartitionTest`, `TriggeredPartitionTest` and
+  `CountdownPartitionTest` directly and check the resulting values and
+  clock states, e.g. that `fmi3UpdateDiscreteStates` updates the outputs
+  even if `fmi3EvaluateDiscreteStates` was not called,
+- `<FMU>Sim-<mode>-<step>` smoke tests, which run `fmi3sim` on the
+  co-simulation and clock test FMUs in all applicable modes with step
+  sizes of 0.02 s, 0.03 s and 0.05 s, so that events fall both on and in
+  between communication points, and
+- result checking tests, which run `fmi3sim` with a prepared input file
+  and compare the recorded results with the expected ones: string and
+  binary exchange (`SimpleVariableTestSim-strings`), binary array
+  outputs (`SimpleArrayTestSim-binary`), and the activation times of
+  countdown clocks together with their clocked outputs
+  (`CountdownPartitionTestSim-countdown-*`).
+
+The input files and check scripts in [`tests`](../tests) double as
+examples of how to stimulate the test FMUs, and can be reused for
+comparing other implementations.
+
+Note that `fmi3sim` is just as non-normative as the test FMUs: it does
+not support FMI 2.0, Model Exchange or Scheduled Execution, changing
+parameters, or (Re-)Configuration Mode, and it delays clock activations
+and input changes that do not fall on a communication point of an FMU
+without support for variable communication step sizes to the next
+communication point.
 
 ### Phase 1: Basic Co-Simulation
 
@@ -103,6 +182,7 @@ exist.
   `fmi3Float64` (equivalent of `fmi2Real`) scalar variables.
 - **Validation:** Verify basic XML processing, life-cycle, stepping and
   variable exchange API
+- **Reference:** `fmi3sim -m basic`, tests `BasicCoSimTestSim-basic-*`
 
 This FMU provides a strictly limited basic co-simulation FMU using only
 `fmi3Float64` scalar variables, without any advanced features. It allows
@@ -145,9 +225,11 @@ is dependent on event handling itself (clocks are just more precise ways
 to signal events and ensure synchronized handling of them).
 
 Afterwards, if clock support is needed, then, depending on the types of
-clocks that should be supported, either or both of the
-`ClockedPartitionTest` and `TriggeredPartitionTest` steps should be
-performed.
+clocks that should be supported, any of the `ClockedPartitionTest`,
+`TriggeredPartitionTest` and `CountdownPartitionTest` steps should be
+performed. As countdown clocks are scheduled by the FMU, but activated by
+the importer like triggered input clocks, the `CountdownPartitionTest`
+step is best performed after the `TriggeredPartitionTest` step.
 
 #### Event Handling
 
@@ -156,6 +238,9 @@ performed.
 - **Validation:** Verify basic event mode API,
   `fmi3UpdateDiscreteStates`, event time prediction and handling,
   handling of early return from `fmi3DoStep`.
+- **Reference:** `fmi3sim -m event` (`-e` for early return, `-E` for
+  `fmi3EvaluateDiscreteStates`), tests `EventCoSimTestDiscreteStates`
+  and `EventCoSimTestSim-*`
 
 This step provides the initial support for event-handling in
 co-simulation. This encompasses two separate parts:
@@ -166,6 +251,18 @@ co-simulation. This encompasses two separate parts:
 - The (optional) ability to handle early return of `fmi3DoStep`, which
   allows the signalling of events that have not been predicted and fall
   in between communication steps.
+
+NOTE: While calling of `fmi3EvaluateDiscreteStates` is optional for the
+importer, any outputs retrieved without a call to
+`fmi3EvaluateDiscreteStates` might be stale, depending on the FMUs
+internal discrete state handling: It allowsthe importer to retrieve the
+outputs resulting from the current inputs and clock activations before
+the discrete states are updated, e.g. to iterate algebraic loops between
+FMUs. If it is not called, `fmi3UpdateDiscreteStates` performs the same
+output updates. All event and clock test FMUs implement this, so
+importers can be validated both with and without calls to
+`fmi3EvaluateDiscreteStates` (in `fmi3sim` with and without `-E`), and
+should yield the same results.
 
 This encompasses the following additional API calls:
 
@@ -180,12 +277,14 @@ This encompasses the following additional API calls:
 - **New concepts:** Periodic clocks, clocked variables, clock activation
 - **Validation:** Processing of clocks and clocked variables in XML/API,
   handling of periodic clocks with varying interval variabilities.
+- **Reference:** `fmi3sim -m event`, tests
+  `ClockedPartitionTestDiscreteStates` and `ClockedPartitionTestSim-*`
 
 This step adds periodic clock handling on top of event mode, including
 clocked variable access rules and explicit clock activation/deactivation.
 In this FMU, both `Partition1Clock` and `Partition2Clock` are input
-clocks with periodic intervals and shifts exposed in the model
-description (`intervalDecimal`/`shiftDecimal`). Their associated
+clocks with periodic intervals and shifts, which are by default exposed
+in the model description (`intervalDecimal`/`shiftDecimal`). Their associated
 clocked `Float64` variables are declared with the `clocks` attribute,
 and partition outputs are updated from partition-specific calculations.
 
@@ -225,11 +324,22 @@ the CMake configuration variable `CLOCKED_PARTITION_INTERVAL_DEFAULTS`.
 Compile the FMU with all combinations that make sense and are to be
 supported by the implementation to cover the periodic clock types.
 
+Without defaults in the XML, the importer has to query the interval and
+shift with `fmi3GetIntervalDecimal` and `fmi3GetShiftDecimal` in
+initialization mode, i.e. between `fmi3EnterInitializationMode` and
+`fmi3ExitInitializationMode`, as required by the standard. For `tunable` clocks the interval has to be queried again in event
+mode, as it can change whenever tunable parameters change. `fmi3sim`
+follows exactly this sequence, which can be verified with an FMU built
+with `PUBLIC_LOGGING` and `VERBOSE_FMI_LOGGING` by running `fmi3sim -l`.
+
 #### Triggered Input/Output Clocks
 
 - **Test FMU:** [`TriggeredPartitionTest`](../TriggeredPartitionTest/README.md)
 - **New concepts:** Triggered input and output clocks
 - **Validation:** Handling of triggered input and output clocks.
+- **Reference:** `fmi3sim -m event -i triggers.csv` (with `-e` for early
+  return), tests `TriggeredPartitionTestDiscreteStates` and
+  `TriggeredPartitionTestSim-*`
 
 This step validates causality-specific triggered clock behavior.
 `Partition1Clock` is a triggered input clock, while `Partition2Clock`
@@ -269,6 +379,73 @@ As triggered clocks do not support the periodic clock interval/shift
 APIs, the FMU will fail all calls to `fmi3Get/SetInterval*` and
 `fmi3Get/SetShift*`, as not appropriate for triggered clocks.
 
+As the activation of triggered input clocks is up to the environment,
+`fmi3sim` reads it from the input file: a column named after the clock
+holds `1` at the times the clock is to be activated and `0` otherwise,
+see [`tests/triggers.csv`](../tests/triggers.csv). The activations of
+both clocks are recorded in the same way in the output file, which makes
+the round trip from the input clock to the output clock directly
+visible.
+
+#### Countdown Clocks
+
+- **Test FMU:** [`CountdownPartitionTest`](../CountdownPartitionTest/README.md)
+- **New concepts:** Countdown (aperiodic) input clocks, interval
+  qualifiers
+- **Validation:** Querying of countdown intervals, scheduling and
+  activation of countdown clocks by the importer.
+- **Reference:** `fmi3sim -m event -i countdown.csv`, tests
+  `CountdownPartitionTestDiscreteStates`,
+  `CountdownPartitionTestSim-*` and
+  `CountdownPartitionTestSim-countdown-*`
+
+This step adds countdown clocks, which allow an FMU to schedule the
+activation of one of its own model partitions at a time it determines
+itself, e.g. some time after an event, without having to return early or
+request event handling. The FMU is based on `TriggeredPartitionTest`,
+but `Partition2Clock` is an input clock with `intervalVariability`
+`countdown`: whenever `Partition1Clock` is deactivated, the FMU starts a
+countdown of 0.02 s for `Partition2Clock`, restarting it if partition 1
+is triggered again before the countdown expires. `Partition2Output`,
+clocked by `Partition2Clock`, outputs the value of `Partition1Input` at
+the time `Partition2Clock` ticks.
+
+The importer is responsible for the scheduling of countdown clocks:
+
+- It has to call `fmi3GetIntervalDecimal` (or `fmi3GetIntervalFraction`)
+  for every countdown clock in initialization mode, and in every event
+  mode after `fmi3UpdateDiscreteStates`.
+- The qualifier `fmi3IntervalChanged` (re)starts the countdown, which
+  expires `interval` seconds after the current time, i.e. it is relative
+  to the time of the event mode, unlike the interval of a periodic
+  clock. The FMU reports a new countdown with `fmi3IntervalChanged` only
+  once, and then with `fmi3IntervalUnchanged` until the clock ticks.
+  `fmi3IntervalNotYetKnown` signals that no countdown is pending, which
+  is the case directly after the clock ticked.
+- The importer must step exactly up to the expiry of the countdown and
+  activate the clock with `fmi3SetClock` in the event mode at that time,
+  neither earlier, nor later. A countdown of zero activates the clock in
+  the same event mode, so the importer has to iterate the event mode
+  until no further countdown expires.
+
+The FMU logs warnings if the importer steps past the expiry of the
+countdown or activates `Partition2Clock` at any other time, and, as
+`Partition2Clock` is an input clock, rejects `fmi3GetClock` for it. The
+simulator tests check the activation times and the values of
+`Partition2Output`, including restarted countdowns, steps that do not
+hit the expiry, countdowns that are very short compared to the step
+size, and communication points just before the expiry, at which the
+clock must not yet be activated.
+
+This encompasses the following additional API calls and behaviors:
+
+- `fmi3GetIntervalDecimal` (countdown and qualifier query in
+  initialization and event mode)
+- `fmi3SetClock` (activation of the countdown clock on expiry)
+- `fmi3EvaluateDiscreteStates`
+- `fmi3UpdateDiscreteStates`
+- variable communication step sizes, in order to hit the expiry exactly
+
 ### Phase 2b: Data Type Support
 
 #### All data-types
@@ -280,6 +457,8 @@ APIs, the FMU will fail all calls to `fmi3Get/SetInterval*` and
 - **Validation:** Ensure parsing and handling of scalar variables with
   differing causalities and variabilites for all FMI 3.0 data types
   works, and memory management is consistent with FMI 3.0 specification.
+- **Reference:** `fmi3sim -i strings.csv`, test
+  `SimpleVariableTestSim-strings`
 
 This step validates comprehensive scalar type support for co-simulation
 data exchange. The FMU exposes scalar variables for boolean, integer,
@@ -327,6 +506,8 @@ This encompasses the following additional API calls:
   variables
 - **Validation:** Ensure parsing and handling of multi-dimensional
   fixed-size arrays for all FMI 3.0 data types.
+- **Reference:** `fmi3sim -i binary_array.csv`, test
+  `SimpleArrayTestSim-binary`
 
 This step extends scalar-type support to fixed-size multidimensional
 arrays. In this FMU, variables are declared as `2x3` arrays across all
@@ -343,6 +524,11 @@ Like `SimpleVariableTest`, this FMU includes calculations across all
 arrayed base types (element-wise boolean/numeric/string/binary logic),
 which validates that type semantics are preserved when moving from
 scalar variables to multidimensional arrays.
+
+`fmi3sim` maps array elements to separate CSV columns named
+`<variable>[<index>]`, with the index counting over the flattened array
+in FMI value order, which allows comparing array results element by
+element.
 
 This encompasses the following additional API calls (array payload form
 of the same typed interfaces):
@@ -368,6 +554,8 @@ of the same typed interfaces):
   (re-)configuration mode
 - **Validation:** Ensure parsing and handling of dynamically resizable
   multi-dimensional arrays, including (re-)configuration mode.
+- **Reference:** `fmi3sim` only simulates this FMU with the default
+  dimensions, as it does not support changing structural parameters.
 
 This step introduces structural parameters and dynamic dimensions.
 `XSize` and `YSize` are exposed as `UInt64` structural parameters, and
