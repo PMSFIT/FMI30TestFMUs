@@ -4,7 +4,10 @@
 
 This guide helps guide the implementation of FMI 3.0 support in
 simulators with existing FMI 2.0 support, using the Test FMUs from this
-repository.
+repository. For support of FMI 3.0-based vECUs, it also uses the
+demonstration vECU FMUs from the VECUDemoFMUs repository, which can be
+seen as a companion repository for the purposes of more SW and ECU
+centered parts of this implementation guide.
 
 Besides the test FMUs, the repository provides a small reference
 importer, the command line simulator [`fmi3sim`](../simulator/README.md),
@@ -12,6 +15,14 @@ and an automated test suite that runs the test FMUs both directly
 against their API and through `fmi3sim`. Together they show, for every
 step of the implementation path below, one way of driving the FMUs
 correctly, and the results to expect.
+
+Similarly, the VECUDemoFMUs repository provides a small reference
+importer for SSPs of connected FMUs of that repository, show-casing
+the interactions of multiple FMUs with advanced features.
+
+Note that none of the simulators are to be taken as full-fledged or
+fully conforming implementations, but rather as illustrative code for
+the purposes of these two repositories and this guide.
 
 ## Implementation Path
 
@@ -1218,3 +1229,70 @@ This LF-guided validation approach provides a disciplined path from
 timing architecture intent to executable FMI 3.0 artifacts and enables
 regression testing when software scheduling, plant models, or
 communication stacks evolve.
+
+#### VECUDemoFMUs example generation scripting
+
+The companion VECUDemoFMUs repository includes a Python generator that
+demonstrates turning an LF description into a standalone FMI 3.0
+high-cut project. It parses a deliberately limited, flat C-target LF
+subset: one instance per reactor type, scalar `double` and fixed-size
+`double` arrays, numeric state, startup and input-triggered reactions,
+and periodic timers whose reactions publish outputs. It reuses the C
+preamble and reaction bodies as trusted C code, so it does not require
+an LF compiler; it is an example generator, not a general-purpose LF
+toolchain.
+
+From that input, the script generates per-reactor FMU sources and
+metadata, including clocked signal variables, FMI-LS-BUS terminals and
+manifest, and an SSP system structure that wires clocks and signals
+according to the LF composition. The optional `--build` step configures
+and builds the generated CMake project and packages the FMUs. The
+generated output is disposable: change the LF input or generator
+templates, then regenerate. In the example, the
+`HydraulicsAndGearSets` reactor is only a voltage sink; it does not
+implement the transmission plant dynamics.
+
+#### Plant model integration
+
+The LF composition can describe the plant's location and interface
+without implementing its dynamics. There are two practical ways to
+connect an actual plant-model FMU:
+
+1. **Generate reactor FMUs, then substitute the plant FMU.** Generate
+   FMUs for the LF reactors, including the plant placeholder, and use
+   the real plant-model FMU in place of that placeholder when assembling
+   the SSP or other composition. This keeps the controller and
+   communication logic on the same LF-to-FMU generation path and lets
+   the plant model be developed and validated independently. However,
+   substitution is only safe when the replacement matches the
+   placeholder's interface: variable names and types, array dimensions,
+   units, clocks, and bus terminal/member mappings must agree. Any
+   packaging step that patches generated output is also vulnerable to
+   being lost on regeneration, so the substitution and compatibility
+   checks need to be automated and kept outside disposable generated
+   files.
+
+2. **Have an LF reactor load the plant FMU at runtime.** Keep a
+   plant-model placeholder in the LF architecture, but have generated
+   integration code instantiate and drive the actual FMU on behalf of
+   that reactor. LF remains the source of the system composition and
+   scheduling, while the plant implementation stays a separate FMU
+   that can be replaced without editing generated reactor behavior.
+   This avoids post-generation substitution, but requires the LF
+   runtime or generated wrapper to handle FMU lifecycle, variable
+   mapping, stepping and event/clock semantics, error reporting, and
+   binary/dependency packaging. Those responsibilities are
+   particularly important for deterministic execution and portable
+   builds.
+
+Both approaches can work, but manual replacement couples integration
+to packaging conventions, while runtime loading needs explicit support
+in the generated code and runtime. Built-in FMI import and integration
+support in LF-based toolchains would make the model boundary a normal
+part of software development: developers could declare FMU interfaces
+alongside reactors, build reproducible compositions, run them in local
+tests and CI, and deploy the same composition without maintaining
+hand-patched generated artifacts or bespoke wrappers. Such support
+should make interface and scheduling compatibility visible and
+testable, rather than treating an FMU as an opaque file copied into a
+package.
