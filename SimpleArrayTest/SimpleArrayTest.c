@@ -257,85 +257,7 @@ static void BinaryXorAll(my3Binary output[2][3], size_t outputSizes[2][3],
     }
 }
 
-fmi3Status doInitCalc(SimpleArrayTest component)
-{
-    DEBUGBREAK();
-
-    BindoAll(component->boolean_vars[FMI_BOOLEAN_BOOLEANCALCULATEDPARAMETER_IDX],
-        FMI_BOOLEAN_XOR,component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANCONSTANT_IDX]);
-
-    BinopAll(component->uint64_vars[FMI_UINT64_UINT64CALCULATEDPARAMETER_IDX],
-        component->uint64_vars[FMI_UINT64_UINT64PARAMETER_IDX],*,component->uint64_vars[FMI_UINT64_UINT64CONSTANT_IDX]);
-    BinopAll(component->int64_vars[FMI_INT64_INT64CALCULATEDPARAMETER_IDX],
-        component->int64_vars[FMI_INT64_INT64PARAMETER_IDX],*,component->int64_vars[FMI_INT64_INT64CONSTANT_IDX]);
-    BinopAll(component->uint32_vars[FMI_UINT32_UINT32CALCULATEDPARAMETER_IDX],
-        component->uint32_vars[FMI_UINT32_UINT32PARAMETER_IDX],*,component->uint32_vars[FMI_UINT32_UINT32CONSTANT_IDX]);
-    BinopAll(component->int32_vars[FMI_INT32_INT32CALCULATEDPARAMETER_IDX],
-        component->int32_vars[FMI_INT32_INT32PARAMETER_IDX],*,component->int32_vars[FMI_INT32_INT32CONSTANT_IDX]);
-    BinopAll(component->uint16_vars[FMI_UINT16_UINT16CALCULATEDPARAMETER_IDX],
-        component->uint16_vars[FMI_UINT16_UINT16PARAMETER_IDX],*,component->uint16_vars[FMI_UINT16_UINT16CONSTANT_IDX]);
-    BinopAll(component->int16_vars[FMI_INT16_INT16CALCULATEDPARAMETER_IDX],
-        component->int16_vars[FMI_INT16_INT16PARAMETER_IDX],*,component->int16_vars[FMI_INT16_INT16CONSTANT_IDX]);
-    BinopAll(component->uint8_vars[FMI_UINT8_UINT8CALCULATEDPARAMETER_IDX],
-        component->uint8_vars[FMI_UINT8_UINT8PARAMETER_IDX],*,component->uint8_vars[FMI_UINT8_UINT8CONSTANT_IDX]);
-    BinopAll(component->int8_vars[FMI_INT8_INT8CALCULATEDPARAMETER_IDX],
-        component->int8_vars[FMI_INT8_INT8PARAMETER_IDX],*,component->int8_vars[FMI_INT8_INT8CONSTANT_IDX]);
-
-    BinopAll(component->float64_vars[FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX],
-        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX],*,component->float64_vars[FMI_FLOAT64_FLOAT64CONSTANT_IDX]);
-    BinopAll(component->float32_vars[FMI_FLOAT32_FLOAT32CALCULATEDPARAMETER_IDX],
-        component->float32_vars[FMI_FLOAT32_FLOAT32PARAMETER_IDX],*,component->float32_vars[FMI_FLOAT32_FLOAT32CONSTANT_IDX]);
-
-    StringConcatAll(component->string_vars[FMI_STRING_STRINGCALCULATEDPARAMETER_IDX],
-        component->string_vars[FMI_STRING_STRINGPARAMETER_IDX],component->string_vars[FMI_STRING_STRINGCONSTANT_IDX]);
-    BinaryXorAll(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],
-        component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],
-        component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],
-        component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX],
-        component->binary_vars[FMI_BINARY_BINARYCONSTANT_IDX],
-        component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX]);
-
-    BindoAll(component->boolean_vars[FMI_BOOLEAN_BOOLEANOUTPUT_IDX],
-        FMI_BOOLEAN_XOR,component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANINPUT_IDX]);
-
-    BinopAll(component->uint64_vars[FMI_UINT64_UINT64OUTPUT_IDX],
-        component->uint64_vars[FMI_UINT64_UINT64PARAMETER_IDX],*,component->uint64_vars[FMI_UINT64_UINT64INPUT_IDX]);
-    BinopAll(component->int64_vars[FMI_INT64_INT64OUTPUT_IDX],
-        component->int64_vars[FMI_INT64_INT64PARAMETER_IDX],*,component->int64_vars[FMI_INT64_INT64INPUT_IDX]);
-    BinopAll(component->uint32_vars[FMI_UINT32_UINT32OUTPUT_IDX],
-        component->uint32_vars[FMI_UINT32_UINT32PARAMETER_IDX],*,component->uint32_vars[FMI_UINT32_UINT32INPUT_IDX]);
-    BinopAll(component->int32_vars[FMI_INT32_INT32OUTPUT_IDX],
-        component->int32_vars[FMI_INT32_INT32PARAMETER_IDX],*,component->int32_vars[FMI_INT32_INT32INPUT_IDX]);
-    BinopAll(component->uint16_vars[FMI_UINT16_UINT16OUTPUT_IDX],
-        component->uint16_vars[FMI_UINT16_UINT16PARAMETER_IDX],*,component->uint16_vars[FMI_UINT16_UINT16INPUT_IDX]);
-    BinopAll(component->int16_vars[FMI_INT16_INT16OUTPUT_IDX],
-        component->int16_vars[FMI_INT16_INT16PARAMETER_IDX],*,component->int16_vars[FMI_INT16_INT16INPUT_IDX]);
-    BinopAll(component->uint8_vars[FMI_UINT8_UINT8OUTPUT_IDX],
-        component->uint8_vars[FMI_UINT8_UINT8PARAMETER_IDX],*,component->uint8_vars[FMI_UINT8_UINT8INPUT_IDX]);
-    BinopAll(component->int8_vars[FMI_INT8_INT8OUTPUT_IDX],
-        component->int8_vars[FMI_INT8_INT8PARAMETER_IDX],*,component->int8_vars[FMI_INT8_INT8INPUT_IDX]);
-
-    BinopAll(component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX],
-        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX],*,component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX]);
-    BinopAll(component->float32_vars[FMI_FLOAT32_FLOAT32OUTPUT_IDX],
-        component->float32_vars[FMI_FLOAT32_FLOAT32PARAMETER_IDX],*,component->float32_vars[FMI_FLOAT32_FLOAT32INPUT_IDX]);
-
-    StringConcatAll(component->string_vars[FMI_STRING_STRINGOUTPUT_IDX],
-        component->string_vars[FMI_STRING_STRINGINPUT_IDX],component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
-    BinaryXorAll(component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX],
-        component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX],
-        component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],
-        component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX],
-        NULL, NULL);
-    BinaryXorAll(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX],
-        component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX],
-        component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],
-        component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX],
-        component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],
-        component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX]);
-
-    return fmi3OK;
-}
+fmi3Status doInitCalc(SimpleArrayTest component);
 
 fmi3Status doInit(SimpleArrayTest component)
 {
@@ -567,6 +489,86 @@ fmi3Status doInit(SimpleArrayTest component)
     return doInitCalc(component);
 }
 
+fmi3Status doInitCalc(SimpleArrayTest component)
+{
+    DEBUGBREAK();
+
+    BindoAll(component->boolean_vars[FMI_BOOLEAN_BOOLEANCALCULATEDPARAMETER_IDX],
+        FMI_BOOLEAN_XOR,component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANCONSTANT_IDX]);
+
+    BinopAll(component->uint64_vars[FMI_UINT64_UINT64CALCULATEDPARAMETER_IDX],
+        component->uint64_vars[FMI_UINT64_UINT64PARAMETER_IDX],*,component->uint64_vars[FMI_UINT64_UINT64CONSTANT_IDX]);
+    BinopAll(component->int64_vars[FMI_INT64_INT64CALCULATEDPARAMETER_IDX],
+        component->int64_vars[FMI_INT64_INT64PARAMETER_IDX],*,component->int64_vars[FMI_INT64_INT64CONSTANT_IDX]);
+    BinopAll(component->uint32_vars[FMI_UINT32_UINT32CALCULATEDPARAMETER_IDX],
+        component->uint32_vars[FMI_UINT32_UINT32PARAMETER_IDX],*,component->uint32_vars[FMI_UINT32_UINT32CONSTANT_IDX]);
+    BinopAll(component->int32_vars[FMI_INT32_INT32CALCULATEDPARAMETER_IDX],
+        component->int32_vars[FMI_INT32_INT32PARAMETER_IDX],*,component->int32_vars[FMI_INT32_INT32CONSTANT_IDX]);
+    BinopAll(component->uint16_vars[FMI_UINT16_UINT16CALCULATEDPARAMETER_IDX],
+        component->uint16_vars[FMI_UINT16_UINT16PARAMETER_IDX],*,component->uint16_vars[FMI_UINT16_UINT16CONSTANT_IDX]);
+    BinopAll(component->int16_vars[FMI_INT16_INT16CALCULATEDPARAMETER_IDX],
+        component->int16_vars[FMI_INT16_INT16PARAMETER_IDX],*,component->int16_vars[FMI_INT16_INT16CONSTANT_IDX]);
+    BinopAll(component->uint8_vars[FMI_UINT8_UINT8CALCULATEDPARAMETER_IDX],
+        component->uint8_vars[FMI_UINT8_UINT8PARAMETER_IDX],*,component->uint8_vars[FMI_UINT8_UINT8CONSTANT_IDX]);
+    BinopAll(component->int8_vars[FMI_INT8_INT8CALCULATEDPARAMETER_IDX],
+        component->int8_vars[FMI_INT8_INT8PARAMETER_IDX],*,component->int8_vars[FMI_INT8_INT8CONSTANT_IDX]);
+
+    BinopAll(component->float64_vars[FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX],
+        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX],*,component->float64_vars[FMI_FLOAT64_FLOAT64CONSTANT_IDX]);
+    BinopAll(component->float32_vars[FMI_FLOAT32_FLOAT32CALCULATEDPARAMETER_IDX],
+        component->float32_vars[FMI_FLOAT32_FLOAT32PARAMETER_IDX],*,component->float32_vars[FMI_FLOAT32_FLOAT32CONSTANT_IDX]);
+
+    StringConcatAll(component->string_vars[FMI_STRING_STRINGCALCULATEDPARAMETER_IDX],
+        component->string_vars[FMI_STRING_STRINGPARAMETER_IDX],component->string_vars[FMI_STRING_STRINGCONSTANT_IDX]);
+    BinaryXorAll(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],
+        component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX],
+        component->binary_vars[FMI_BINARY_BINARYCONSTANT_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX]);
+
+    BindoAll(component->boolean_vars[FMI_BOOLEAN_BOOLEANOUTPUT_IDX],
+        FMI_BOOLEAN_XOR,component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANINPUT_IDX]);
+
+    BinopAll(component->uint64_vars[FMI_UINT64_UINT64OUTPUT_IDX],
+        component->uint64_vars[FMI_UINT64_UINT64PARAMETER_IDX],*,component->uint64_vars[FMI_UINT64_UINT64INPUT_IDX]);
+    BinopAll(component->int64_vars[FMI_INT64_INT64OUTPUT_IDX],
+        component->int64_vars[FMI_INT64_INT64PARAMETER_IDX],*,component->int64_vars[FMI_INT64_INT64INPUT_IDX]);
+    BinopAll(component->uint32_vars[FMI_UINT32_UINT32OUTPUT_IDX],
+        component->uint32_vars[FMI_UINT32_UINT32PARAMETER_IDX],*,component->uint32_vars[FMI_UINT32_UINT32INPUT_IDX]);
+    BinopAll(component->int32_vars[FMI_INT32_INT32OUTPUT_IDX],
+        component->int32_vars[FMI_INT32_INT32PARAMETER_IDX],*,component->int32_vars[FMI_INT32_INT32INPUT_IDX]);
+    BinopAll(component->uint16_vars[FMI_UINT16_UINT16OUTPUT_IDX],
+        component->uint16_vars[FMI_UINT16_UINT16PARAMETER_IDX],*,component->uint16_vars[FMI_UINT16_UINT16INPUT_IDX]);
+    BinopAll(component->int16_vars[FMI_INT16_INT16OUTPUT_IDX],
+        component->int16_vars[FMI_INT16_INT16PARAMETER_IDX],*,component->int16_vars[FMI_INT16_INT16INPUT_IDX]);
+    BinopAll(component->uint8_vars[FMI_UINT8_UINT8OUTPUT_IDX],
+        component->uint8_vars[FMI_UINT8_UINT8PARAMETER_IDX],*,component->uint8_vars[FMI_UINT8_UINT8INPUT_IDX]);
+    BinopAll(component->int8_vars[FMI_INT8_INT8OUTPUT_IDX],
+        component->int8_vars[FMI_INT8_INT8PARAMETER_IDX],*,component->int8_vars[FMI_INT8_INT8INPUT_IDX]);
+
+    BinopAll(component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX],
+        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX],*,component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX]);
+    BinopAll(component->float32_vars[FMI_FLOAT32_FLOAT32OUTPUT_IDX],
+        component->float32_vars[FMI_FLOAT32_FLOAT32PARAMETER_IDX],*,component->float32_vars[FMI_FLOAT32_FLOAT32INPUT_IDX]);
+
+    StringConcatAll(component->string_vars[FMI_STRING_STRINGOUTPUT_IDX],
+        component->string_vars[FMI_STRING_STRINGINPUT_IDX],component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
+    BinaryXorAll(component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX],
+        component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX],
+        NULL, NULL);
+    BinaryXorAll(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX],
+        component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX],
+        component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX],
+        component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],
+        component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX]);
+
+    return fmi3OK;
+}
+
 fmi3Status doEnterInitializationMode(SimpleArrayTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
 {
     DEBUGBREAK();
@@ -601,6 +603,7 @@ fmi3Status doCalc(SimpleArrayTest component, fmi3Float64 currentCommunicationPoi
     *eventHandlingNeeded = fmi3False;
     *earlyReturn = fmi3False;
     *terminateSimulation = fmi3False;
+
     return fmi3OK;
 }
 

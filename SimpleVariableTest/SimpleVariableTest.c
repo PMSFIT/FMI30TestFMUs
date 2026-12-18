@@ -122,130 +122,7 @@ void error_log(SimpleVariableTest component, const char* format, ...) {
 
 #define FMI_BOOLEAN_XOR(a,b) ((a) ? (!(b)) : (b))
 
-fmi3Status doInitCalc(SimpleVariableTest component)
-{
-    DEBUGBREAK();
-
-    component->boolean_vars[FMI_BOOLEAN_BOOLEANCALCULATEDPARAMETER_IDX] =
-        FMI_BOOLEAN_XOR(component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANCONSTANT_IDX]);
-
-    component->uint64_vars[FMI_UINT64_UINT64CALCULATEDPARAMETER_IDX] =
-        component->uint64_vars[FMI_UINT64_UINT64PARAMETER_IDX] * component->uint64_vars[FMI_UINT64_UINT64CONSTANT_IDX];
-    component->int64_vars[FMI_INT64_INT64CALCULATEDPARAMETER_IDX] =
-        component->int64_vars[FMI_INT64_INT64PARAMETER_IDX] * component->int64_vars[FMI_INT64_INT64CONSTANT_IDX];
-    component->uint32_vars[FMI_UINT32_UINT32CALCULATEDPARAMETER_IDX] =
-        component->uint32_vars[FMI_UINT32_UINT32PARAMETER_IDX] * component->uint32_vars[FMI_UINT32_UINT32CONSTANT_IDX];
-    component->int32_vars[FMI_INT32_INT32CALCULATEDPARAMETER_IDX] =
-        component->int32_vars[FMI_INT32_INT32PARAMETER_IDX] * component->int32_vars[FMI_INT32_INT32CONSTANT_IDX];
-    component->uint16_vars[FMI_UINT16_UINT16CALCULATEDPARAMETER_IDX] =
-        component->uint16_vars[FMI_UINT16_UINT16PARAMETER_IDX] * component->uint16_vars[FMI_UINT16_UINT16CONSTANT_IDX];
-    component->int16_vars[FMI_INT16_INT16CALCULATEDPARAMETER_IDX] =
-        component->int16_vars[FMI_INT16_INT16PARAMETER_IDX] * component->int16_vars[FMI_INT16_INT16CONSTANT_IDX];
-    component->uint8_vars[FMI_UINT8_UINT8CALCULATEDPARAMETER_IDX] =
-        component->uint8_vars[FMI_UINT8_UINT8PARAMETER_IDX] * component->uint8_vars[FMI_UINT8_UINT8CONSTANT_IDX];
-    component->int8_vars[FMI_INT8_INT8CALCULATEDPARAMETER_IDX] =
-        component->int8_vars[FMI_INT8_INT8PARAMETER_IDX] * component->int8_vars[FMI_INT8_INT8CONSTANT_IDX];
-
-    component->float64_vars[FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX] =
-        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64CONSTANT_IDX];
-    component->float32_vars[FMI_FLOAT32_FLOAT32CALCULATEDPARAMETER_IDX] =
-        component->float32_vars[FMI_FLOAT32_FLOAT32PARAMETER_IDX] * component->float32_vars[FMI_FLOAT32_FLOAT32CONSTANT_IDX];
-
-    {
-        my3String buffer;
-        size_t buffer_length = 1;
-        buffer_length += strlen(component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
-        buffer_length += strlen(component->string_vars[FMI_STRING_STRINGCONSTANT_IDX]);
-        free(component->string_vars[FMI_STRING_STRINGCALCULATEDPARAMETER_IDX]);
-        buffer = malloc(buffer_length);
-        strcpy(buffer,component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
-        strcat(buffer,component->string_vars[FMI_STRING_STRINGCONSTANT_IDX]);
-        component->string_vars[FMI_STRING_STRINGCALCULATEDPARAMETER_IDX] = buffer;
-    }
-
-    free(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
-    component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX];
-    if (component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]) {
-        component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=malloc(component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
-        if (component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX]) {
-            fmi3Binary input = component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX];
-            fmi3Binary block = component->binary_vars[FMI_BINARY_BINARYCONSTANT_IDX];
-            fmi3Byte* output = component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX];
-            size_t blocklen = component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX];
-            size_t outputlen = component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX];
-            size_t i,j;
-            for (i=0,j=0;i<outputlen;i++,j=(j+1)%blocklen)
-                output[i] = input[i] ^ block[j];
-        } else
-            memcpy(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
-    } else
-        component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=NULL;
-
-    component->boolean_vars[FMI_BOOLEAN_BOOLEANOUTPUT_IDX] =
-        FMI_BOOLEAN_XOR(component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANINPUT_IDX]);
-
-    component->uint64_vars[FMI_UINT64_UINT64OUTPUT_IDX] =
-        component->uint64_vars[FMI_UINT64_UINT64PARAMETER_IDX] * component->uint64_vars[FMI_UINT64_UINT64INPUT_IDX];
-    component->int64_vars[FMI_INT64_INT64OUTPUT_IDX] =
-        component->int64_vars[FMI_INT64_INT64PARAMETER_IDX] * component->int64_vars[FMI_INT64_INT64INPUT_IDX];
-    component->uint32_vars[FMI_UINT32_UINT32OUTPUT_IDX] =
-        component->uint32_vars[FMI_UINT32_UINT32PARAMETER_IDX] * component->uint32_vars[FMI_UINT32_UINT32INPUT_IDX];
-    component->int32_vars[FMI_INT32_INT32OUTPUT_IDX] =
-        component->int32_vars[FMI_INT32_INT32PARAMETER_IDX] * component->int32_vars[FMI_INT32_INT32INPUT_IDX];
-    component->uint16_vars[FMI_UINT16_UINT16OUTPUT_IDX] =
-        component->uint16_vars[FMI_UINT16_UINT16PARAMETER_IDX] * component->uint16_vars[FMI_UINT16_UINT16INPUT_IDX];
-    component->int16_vars[FMI_INT16_INT16OUTPUT_IDX] =
-        component->int16_vars[FMI_INT16_INT16PARAMETER_IDX] * component->int16_vars[FMI_INT16_INT16INPUT_IDX];
-    component->uint8_vars[FMI_UINT8_UINT8OUTPUT_IDX] =
-        component->uint8_vars[FMI_UINT8_UINT8PARAMETER_IDX] * component->uint8_vars[FMI_UINT8_UINT8INPUT_IDX];
-    component->int8_vars[FMI_INT8_INT8OUTPUT_IDX] =
-        component->int8_vars[FMI_INT8_INT8PARAMETER_IDX] * component->int8_vars[FMI_INT8_INT8INPUT_IDX];
-
-    component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
-        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
-    component->float32_vars[FMI_FLOAT32_FLOAT32OUTPUT_IDX] =
-        component->float32_vars[FMI_FLOAT32_FLOAT32PARAMETER_IDX] * component->float32_vars[FMI_FLOAT32_FLOAT32INPUT_IDX];
-
-    {
-        my3String buffer;
-        size_t buffer_length = 1;
-        buffer_length += strlen(component->string_vars[FMI_STRING_STRINGINPUT_IDX]);
-        buffer_length += strlen(component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
-        free(component->string_vars[FMI_STRING_STRINGOUTPUT_IDX]);
-        buffer = malloc(buffer_length);
-        strcpy(buffer,component->string_vars[FMI_STRING_STRINGINPUT_IDX]);
-        strcat(buffer,component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
-        component->string_vars[FMI_STRING_STRINGOUTPUT_IDX] = buffer;
-    }
-
-    free(component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX]);
-    component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]=component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX];
-    if (component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]) {
-        component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX]=malloc(component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]);
-        memcpy(component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX],component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]);
-    } else
-        component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX]=NULL;
-
-    free(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]);
-    component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]=component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX];
-    if (component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]) {
-        component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]=malloc(component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]);
-        if (component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX]) {
-            fmi3Binary input = component->binary_vars[FMI_BINARY_BINARYINPUT_IDX];
-            fmi3Binary block = component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX];
-            fmi3Byte* output = component->binary_vars[FMI_BINARY_XOROUTPUT_IDX];
-            size_t blocklen = component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX];
-            size_t outputlen = component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX];
-            size_t i,j;
-            for (i=0,j=0;i<outputlen;i++,j=(j+1)%blocklen)
-                output[i] = input[i] ^ block[j];
-        } else
-            memcpy(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX],component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]);
-    } else
-        component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]=NULL;
-
-    return fmi3OK;
-}
+fmi3Status doInitCalc(SimpleVariableTest component);
 
 fmi3Status doInit(SimpleVariableTest component)
 {
@@ -473,6 +350,131 @@ fmi3Status doInit(SimpleVariableTest component)
     return doInitCalc(component);
 }
 
+fmi3Status doInitCalc(SimpleVariableTest component)
+{
+    DEBUGBREAK();
+
+    component->boolean_vars[FMI_BOOLEAN_BOOLEANCALCULATEDPARAMETER_IDX] =
+        FMI_BOOLEAN_XOR(component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANCONSTANT_IDX]);
+
+    component->uint64_vars[FMI_UINT64_UINT64CALCULATEDPARAMETER_IDX] =
+        component->uint64_vars[FMI_UINT64_UINT64PARAMETER_IDX] * component->uint64_vars[FMI_UINT64_UINT64CONSTANT_IDX];
+    component->int64_vars[FMI_INT64_INT64CALCULATEDPARAMETER_IDX] =
+        component->int64_vars[FMI_INT64_INT64PARAMETER_IDX] * component->int64_vars[FMI_INT64_INT64CONSTANT_IDX];
+    component->uint32_vars[FMI_UINT32_UINT32CALCULATEDPARAMETER_IDX] =
+        component->uint32_vars[FMI_UINT32_UINT32PARAMETER_IDX] * component->uint32_vars[FMI_UINT32_UINT32CONSTANT_IDX];
+    component->int32_vars[FMI_INT32_INT32CALCULATEDPARAMETER_IDX] =
+        component->int32_vars[FMI_INT32_INT32PARAMETER_IDX] * component->int32_vars[FMI_INT32_INT32CONSTANT_IDX];
+    component->uint16_vars[FMI_UINT16_UINT16CALCULATEDPARAMETER_IDX] =
+        component->uint16_vars[FMI_UINT16_UINT16PARAMETER_IDX] * component->uint16_vars[FMI_UINT16_UINT16CONSTANT_IDX];
+    component->int16_vars[FMI_INT16_INT16CALCULATEDPARAMETER_IDX] =
+        component->int16_vars[FMI_INT16_INT16PARAMETER_IDX] * component->int16_vars[FMI_INT16_INT16CONSTANT_IDX];
+    component->uint8_vars[FMI_UINT8_UINT8CALCULATEDPARAMETER_IDX] =
+        component->uint8_vars[FMI_UINT8_UINT8PARAMETER_IDX] * component->uint8_vars[FMI_UINT8_UINT8CONSTANT_IDX];
+    component->int8_vars[FMI_INT8_INT8CALCULATEDPARAMETER_IDX] =
+        component->int8_vars[FMI_INT8_INT8PARAMETER_IDX] * component->int8_vars[FMI_INT8_INT8CONSTANT_IDX];
+
+    component->float64_vars[FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX] =
+        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64CONSTANT_IDX];
+    component->float32_vars[FMI_FLOAT32_FLOAT32CALCULATEDPARAMETER_IDX] =
+        component->float32_vars[FMI_FLOAT32_FLOAT32PARAMETER_IDX] * component->float32_vars[FMI_FLOAT32_FLOAT32CONSTANT_IDX];
+
+    {
+        my3String buffer;
+        size_t buffer_length = 1;
+        buffer_length += strlen(component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
+        buffer_length += strlen(component->string_vars[FMI_STRING_STRINGCONSTANT_IDX]);
+        free(component->string_vars[FMI_STRING_STRINGCALCULATEDPARAMETER_IDX]);
+        buffer = malloc(buffer_length);
+        strcpy(buffer,component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
+        strcat(buffer,component->string_vars[FMI_STRING_STRINGCONSTANT_IDX]);
+        component->string_vars[FMI_STRING_STRINGCALCULATEDPARAMETER_IDX] = buffer;
+    }
+
+    free(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
+    component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX];
+    if (component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]) {
+        component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=malloc(component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
+        if (component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX]) {
+            fmi3Binary input = component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX];
+            fmi3Binary block = component->binary_vars[FMI_BINARY_BINARYCONSTANT_IDX];
+            fmi3Byte* output = component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX];
+            size_t blocklen = component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX];
+            size_t outputlen = component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX];
+            size_t i,j;
+            for (i=0,j=0;i<outputlen;i++,j=(j+1)%blocklen)
+                output[i] = input[i] ^ block[j];
+        } else
+            memcpy(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
+    } else
+        component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=NULL;
+
+    component->boolean_vars[FMI_BOOLEAN_BOOLEANOUTPUT_IDX] =
+        FMI_BOOLEAN_XOR(component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANINPUT_IDX]);
+
+    component->uint64_vars[FMI_UINT64_UINT64OUTPUT_IDX] =
+        component->uint64_vars[FMI_UINT64_UINT64PARAMETER_IDX] * component->uint64_vars[FMI_UINT64_UINT64INPUT_IDX];
+    component->int64_vars[FMI_INT64_INT64OUTPUT_IDX] =
+        component->int64_vars[FMI_INT64_INT64PARAMETER_IDX] * component->int64_vars[FMI_INT64_INT64INPUT_IDX];
+    component->uint32_vars[FMI_UINT32_UINT32OUTPUT_IDX] =
+        component->uint32_vars[FMI_UINT32_UINT32PARAMETER_IDX] * component->uint32_vars[FMI_UINT32_UINT32INPUT_IDX];
+    component->int32_vars[FMI_INT32_INT32OUTPUT_IDX] =
+        component->int32_vars[FMI_INT32_INT32PARAMETER_IDX] * component->int32_vars[FMI_INT32_INT32INPUT_IDX];
+    component->uint16_vars[FMI_UINT16_UINT16OUTPUT_IDX] =
+        component->uint16_vars[FMI_UINT16_UINT16PARAMETER_IDX] * component->uint16_vars[FMI_UINT16_UINT16INPUT_IDX];
+    component->int16_vars[FMI_INT16_INT16OUTPUT_IDX] =
+        component->int16_vars[FMI_INT16_INT16PARAMETER_IDX] * component->int16_vars[FMI_INT16_INT16INPUT_IDX];
+    component->uint8_vars[FMI_UINT8_UINT8OUTPUT_IDX] =
+        component->uint8_vars[FMI_UINT8_UINT8PARAMETER_IDX] * component->uint8_vars[FMI_UINT8_UINT8INPUT_IDX];
+    component->int8_vars[FMI_INT8_INT8OUTPUT_IDX] =
+        component->int8_vars[FMI_INT8_INT8PARAMETER_IDX] * component->int8_vars[FMI_INT8_INT8INPUT_IDX];
+
+    component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
+        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
+    component->float32_vars[FMI_FLOAT32_FLOAT32OUTPUT_IDX] =
+        component->float32_vars[FMI_FLOAT32_FLOAT32PARAMETER_IDX] * component->float32_vars[FMI_FLOAT32_FLOAT32INPUT_IDX];
+
+    {
+        my3String buffer;
+        size_t buffer_length = 1;
+        buffer_length += strlen(component->string_vars[FMI_STRING_STRINGINPUT_IDX]);
+        buffer_length += strlen(component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
+        free(component->string_vars[FMI_STRING_STRINGOUTPUT_IDX]);
+        buffer = malloc(buffer_length);
+        strcpy(buffer,component->string_vars[FMI_STRING_STRINGINPUT_IDX]);
+        strcat(buffer,component->string_vars[FMI_STRING_STRINGPARAMETER_IDX]);
+        component->string_vars[FMI_STRING_STRINGOUTPUT_IDX] = buffer;
+    }
+
+    free(component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX]);
+    component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]=component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX];
+    if (component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]) {
+        component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX]=malloc(component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]);
+        memcpy(component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX],component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX]);
+    } else
+        component->binary_vars[FMI_BINARY_BINARYOUTPUT_IDX]=NULL;
+
+    free(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]);
+    component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]=component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX];
+    if (component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]) {
+        component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]=malloc(component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]);
+        if (component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX]) {
+            fmi3Binary input = component->binary_vars[FMI_BINARY_BINARYINPUT_IDX];
+            fmi3Binary block = component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX];
+            fmi3Byte* output = component->binary_vars[FMI_BINARY_XOROUTPUT_IDX];
+            size_t blocklen = component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX];
+            size_t outputlen = component->binary_sizes[FMI_BINARY_BINARYOUTPUT_IDX];
+            size_t i,j;
+            for (i=0,j=0;i<outputlen;i++,j=(j+1)%blocklen)
+                output[i] = input[i] ^ block[j];
+        } else
+            memcpy(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX],component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]);
+    } else
+        component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]=NULL;
+
+    return fmi3OK;
+}
+
 fmi3Status doEnterInitializationMode(SimpleVariableTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
 {
     DEBUGBREAK();
@@ -507,6 +509,7 @@ fmi3Status doCalc(SimpleVariableTest component, fmi3Float64 currentCommunication
     *eventHandlingNeeded = fmi3False;
     *earlyReturn = fmi3False;
     *terminateSimulation = fmi3False;
+
     return fmi3OK;
 }
 

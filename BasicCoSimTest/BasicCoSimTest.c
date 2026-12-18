@@ -139,6 +139,8 @@ void warning_log(BasicCoSimTest component, const char* format, ...) {
  * Actual Core Content
  */
 
+fmi3Status doInitCalc(BasicCoSimTest component);
+
 fmi3Status doInit(BasicCoSimTest component)
 {
     int i;
@@ -154,22 +156,19 @@ fmi3Status doInit(BasicCoSimTest component)
             case FMI_FLOAT64_FLOAT64INPUT_IDX:
                 component->float64_vars[i] = 1;
                 break;
-            case FMI_FLOAT64_FLOAT64OUTPUT_IDX:
-                component->float64_vars[i] = 4;
-                break;
             case FMI_FLOAT64_FLOAT64CONSTANT_IDX:
                 component->float64_vars[i] = 5;
                 break;
             case FMI_FLOAT64_FLOAT64PARAMETER_IDX:
                 component->float64_vars[i] = 4;
                 break;
-            case FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX:
-                component->float64_vars[i] = 20;
+            default:
+                component->float64_vars[i] = 0;
                 break;
         }
     }
 
-    return fmi3OK;
+    return doInitCalc(component);
 }
 
 fmi3Status doInitCalc(BasicCoSimTest component)
@@ -179,21 +178,30 @@ fmi3Status doInitCalc(BasicCoSimTest component)
     component->float64_vars[FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX] =
         component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64CONSTANT_IDX];
 
+    component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
+        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
+
     return fmi3OK;
 }
 
 fmi3Status doEnterInitializationMode(BasicCoSimTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
 {
+    DEBUGBREAK();
+
     component->last_time = startTime;
     component->float64_vars[FMI_FLOAT64_TIME_IDX] = component->last_time;
     component->init_mode = fmi3True;
-    doInitCalc(component);
-    return fmi3OK;
+
+    return doInitCalc(component);
 }
 
 fmi3Status doExitInitializationMode(BasicCoSimTest component)
 {
+    DEBUGBREAK();
+
+    /* Outputs are recalculated during initialization and on tunable parameter updates. */
     component->init_mode = fmi3False;
+
     return fmi3OK;
 }
 
@@ -201,10 +209,8 @@ fmi3Status doCalc(BasicCoSimTest component, fmi3Float64 currentCommunicationPoin
 {
     DEBUGBREAK();
 
+    /* We use the same equations as in initialization mode */
     doInitCalc(component);
-
-    component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
-        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
 
     /* No event handling: always full step, no early return */
     component->last_time = currentCommunicationPoint + communicationStepSize;
@@ -214,6 +220,7 @@ fmi3Status doCalc(BasicCoSimTest component, fmi3Float64 currentCommunicationPoin
     component->float64_vars[FMI_FLOAT64_TIME_IDX] = component->last_time;
     *lastSuccessfulTime = component->last_time;
     *terminateSimulation = fmi3False;
+
     return fmi3OK;
 }
 

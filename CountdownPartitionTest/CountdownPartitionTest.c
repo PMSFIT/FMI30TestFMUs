@@ -145,6 +145,8 @@ void warning_log(CountdownPartitionTest component, const char* format, ...) {
  * Actual Core Content
  */
 
+fmi3Status doInitCalc(CountdownPartitionTest component);
+
 fmi3Status doInit(CountdownPartitionTest component)
 {
     int i;
@@ -160,17 +162,11 @@ fmi3Status doInit(CountdownPartitionTest component)
             case FMI_FLOAT64_FLOAT64INPUT_IDX:
                 component->float64_vars[i] = 1;
                 break;
-            case FMI_FLOAT64_FLOAT64OUTPUT_IDX:
-                component->float64_vars[i] = 4;
-                break;
             case FMI_FLOAT64_FLOAT64CONSTANT_IDX:
                 component->float64_vars[i] = 5;
                 break;
             case FMI_FLOAT64_FLOAT64PARAMETER_IDX:
                 component->float64_vars[i] = 4;
-                break;
-            case FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX:
-                component->float64_vars[i] = 20;
                 break;
             case FMI_FLOAT64_PARTITION1INPUT_IDX:
                 component->float64_vars[i] = 1.0;
@@ -180,6 +176,9 @@ fmi3Status doInit(CountdownPartitionTest component)
                 break;
             case FMI_FLOAT64_PARTITION2OUTPUT_IDX:
                 component->float64_vars[i] = 1.0;
+                break;
+            default:
+                component->float64_vars[i] = 0.0;
                 break;
         }
     }
@@ -191,7 +190,7 @@ fmi3Status doInit(CountdownPartitionTest component)
     component->next_partition2_time = 0.0;
     component->partition2_qualifier = fmi3IntervalNotYetKnown;
 
-    return fmi3OK;
+    return doInitCalc(component);
 }
 
 fmi3Status doInitCalc(CountdownPartitionTest component)
@@ -201,22 +200,31 @@ fmi3Status doInitCalc(CountdownPartitionTest component)
     component->float64_vars[FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX] =
         component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64CONSTANT_IDX];
 
+    component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
+        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
+
     return fmi3OK;
 }
 
 fmi3Status doEnterInitializationMode(CountdownPartitionTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
 {
+    DEBUGBREAK();
+
     component->last_time = startTime;
     component->float64_vars[FMI_FLOAT64_TIME_IDX] = component->last_time;
     component->init_mode = fmi3True;
-    doInitCalc(component);
-    return fmi3OK;
+
+    return doInitCalc(component);
 }
 
 fmi3Status doExitInitializationMode(CountdownPartitionTest component)
 {
+    DEBUGBREAK();
+
+    /* Outputs are recalculated during initialization and on tunable parameter updates. */
     component->init_mode = fmi3False;
     component->event_mode = component->eventModeUsed;
+
     return fmi3OK;
 }
 
@@ -224,10 +232,8 @@ fmi3Status doCalc(CountdownPartitionTest component, fmi3Float64 currentCommunica
 {
     DEBUGBREAK();
 
+    /* We use the same equations as in initialization mode */
     doInitCalc(component);
-
-    component->float64_vars[FMI_FLOAT64_FLOAT64OUTPUT_IDX] =
-        component->float64_vars[FMI_FLOAT64_FLOAT64PARAMETER_IDX] * component->float64_vars[FMI_FLOAT64_FLOAT64INPUT_IDX];
 
     /* The importer has to activate Partition2Clock when its countdown expires,
        so it must not step past the scheduled tick */
@@ -242,6 +248,7 @@ fmi3Status doCalc(CountdownPartitionTest component, fmi3Float64 currentCommunica
     component->float64_vars[FMI_FLOAT64_TIME_IDX] = component->last_time;
     *lastSuccessfulTime = component->last_time;
     *terminateSimulation = fmi3False;
+
     return fmi3OK;
 }
 
@@ -258,6 +265,7 @@ fmi3Status doCalcPartition1(CountdownPartitionTest component)
 
     component->float64_vars[FMI_FLOAT64_PARTITION1OUTPUT_IDX] =
         2.0 * component->float64_vars[FMI_FLOAT64_PARTITION1INPUT_IDX];
+
     return fmi3OK;
 }
 
@@ -304,6 +312,7 @@ fmi3Status doCalcPartition2(CountdownPartitionTest component)
     /* Partition1Input keeps the value of the last activation of partition1 */
     component->float64_vars[FMI_FLOAT64_PARTITION2OUTPUT_IDX] =
         component->float64_vars[FMI_FLOAT64_PARTITION1INPUT_IDX];
+
     return fmi3OK;
 }
 
