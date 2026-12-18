@@ -37,6 +37,7 @@
     </Float64>
   </ModelVariables>
   <ModelStructure>
-    <Output valueReference="5"/>
+    <Output valueReference="5" dependencies="3 4"/>
+    <InitialUnknown valueReference="5" dependencies="3 4"/>
   </ModelStructure>
 </fmiModelDescription>

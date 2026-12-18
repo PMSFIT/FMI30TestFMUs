@@ -101,45 +101,59 @@
     <Binary name="BinaryCalculatedParameter" valueReference="66" causality="calculatedParameter" variability="tunable"/>
   </ModelVariables>
   <ModelStructure>
-    <Output valueReference="1"/>
-    <Output valueReference="2"/>
-    <Output valueReference="6"/>
-    <Output valueReference="7"/>
-    <Output valueReference="11"/>
-    <Output valueReference="12"/>
-    <Output valueReference="16"/>
-    <Output valueReference="17"/>
-    <Output valueReference="21"/>
-    <Output valueReference="22"/>
-    <Output valueReference="26"/>
-    <Output valueReference="27"/>
-    <Output valueReference="31"/>
-    <Output valueReference="32"/>
-    <Output valueReference="36"/>
-    <Output valueReference="37"/>
-    <Output valueReference="41"/>
-    <Output valueReference="42"/>
-    <Output valueReference="47"/>
-    <Output valueReference="48"/>
-    <Output valueReference="52"/>
-    <Output valueReference="53"/>
-    <Output valueReference="57"/>
-    <Output valueReference="58"/>
-    <Output valueReference="62"/>
-    <Output valueReference="63"/>
-    <Output valueReference="64"/>
+    <Output valueReference="1" dependencies="0 3"/>
+    <Output valueReference="2" dependencies=""/>
+    <Output valueReference="6" dependencies="5 8"/>
+    <Output valueReference="7" dependencies=""/>
+    <Output valueReference="11" dependencies="10 13"/>
+    <Output valueReference="12" dependencies=""/>
+    <Output valueReference="16" dependencies="15 18"/>
+    <Output valueReference="17" dependencies=""/>
+    <Output valueReference="21" dependencies="20 23"/>
+    <Output valueReference="22" dependencies=""/>
+    <Output valueReference="26" dependencies="25 28"/>
+    <Output valueReference="27" dependencies=""/>
+    <Output valueReference="31" dependencies="30 33"/>
+    <Output valueReference="32" dependencies=""/>
+    <Output valueReference="36" dependencies="35 38"/>
+    <Output valueReference="37" dependencies=""/>
+    <Output valueReference="41" dependencies="40 43"/>
+    <Output valueReference="42" dependencies=""/>
+    <Output valueReference="47" dependencies="46 49"/>
+    <Output valueReference="48" dependencies=""/>
+    <Output valueReference="52" dependencies="51 54"/>
+    <Output valueReference="53" dependencies=""/>
+    <Output valueReference="57" dependencies="56 59"/>
+    <Output valueReference="58" dependencies=""/>
+    <Output valueReference="62" dependencies="61"/>
+    <Output valueReference="63" dependencies="61 65"/>
+    <Output valueReference="64" dependencies=""/>
+    <InitialUnknown valueReference="1" dependencies="0 3"/>
     <InitialUnknown valueReference="4" dependencies="2 3"/>
+    <InitialUnknown valueReference="6" dependencies="5 8"/>
     <InitialUnknown valueReference="9" dependencies="7 8"/>
+    <InitialUnknown valueReference="11" dependencies="10 13"/>
     <InitialUnknown valueReference="14" dependencies="12 13"/>
+    <InitialUnknown valueReference="16" dependencies="15 18"/>
     <InitialUnknown valueReference="19" dependencies="17 18"/>
+    <InitialUnknown valueReference="21" dependencies="20 23"/>
     <InitialUnknown valueReference="24" dependencies="22 23"/>
+    <InitialUnknown valueReference="26" dependencies="25 28"/>
     <InitialUnknown valueReference="29" dependencies="27 28"/>
+    <InitialUnknown valueReference="31" dependencies="30 33"/>
     <InitialUnknown valueReference="34" dependencies="32 33"/>
+    <InitialUnknown valueReference="36" dependencies="35 38"/>
     <InitialUnknown valueReference="39" dependencies="37 38"/>
+    <InitialUnknown valueReference="41" dependencies="40 43"/>
     <InitialUnknown valueReference="44" dependencies="42 43"/>
+    <InitialUnknown valueReference="47" dependencies="46 49"/>
     <InitialUnknown valueReference="50" dependencies="48 49"/>
+    <InitialUnknown valueReference="52" dependencies="51 54"/>
     <InitialUnknown valueReference="55" dependencies="53 54"/>
+    <InitialUnknown valueReference="57" dependencies="56 59"/>
     <InitialUnknown valueReference="60" dependencies="58 59"/>
+    <InitialUnknown valueReference="62" dependencies="61"/>
+    <InitialUnknown valueReference="63" dependencies="61 65"/>
     <InitialUnknown valueReference="66" dependencies="64 65"/>
   </ModelStructure>
 </fmiModelDescription>
