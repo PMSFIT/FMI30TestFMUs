@@ -31,7 +31,7 @@
       <Dimension valueReference="1"/>
       <Dimension valueReference="2"/>
     </Float64>
-    <Float64 name="Float64Output" valueReference="5" causality="output" variability="discrete" initial="exact" start="4">
+    <Float64 name="Float64Output" valueReference="5" causality="output" variability="discrete">
       <Dimension valueReference="1"/>
       <Dimension valueReference="2"/>
     </Float64>

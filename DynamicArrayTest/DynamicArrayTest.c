@@ -119,6 +119,16 @@ void error_log(DynamicArrayTest component, const char* format, ...) {
  * Actual Core Content
  */
 
+fmi3Status doInitCalc(DynamicArrayTest component)
+{
+    DEBUGBREAK();
+
+    for (size_t i=0;i<component->x_dimension_size*component->y_dimension_size;i++)
+        component->float64_output[i]=component->float64_input[i]*component->float64_parameter[i];
+
+    return fmi3OK;
+}
+
 fmi3Status doInit(DynamicArrayTest component)
 {
     DEBUGBREAK();
@@ -132,41 +142,41 @@ fmi3Status doInit(DynamicArrayTest component)
     for (size_t i=0;i<component->x_dimension_size*component->y_dimension_size;i++)
         component->float64_parameter[i] = (fmi3Float64)i;
     component->float64_input = calloc(component->x_dimension_size*component->y_dimension_size,sizeof(fmi3Float64));
+    for (size_t j=0;j<component->x_dimension_size*component->y_dimension_size;j++)
+        component->float64_input[j] = 1.0;
     component->float64_output = calloc(component->x_dimension_size*component->y_dimension_size,sizeof(fmi3Float64));
 
-    return fmi3OK;
-}
-
-fmi3Status doInitCalc(DynamicArrayTest component)
-{
-    DEBUGBREAK();
-
-    return fmi3OK;
+    return doInitCalc(component);
 }
 
 fmi3Status doEnterInitializationMode(DynamicArrayTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
 {
+    DEBUGBREAK();
+
     component->last_time = startTime;
     component->init_mode = fmi3True;
-    doInitCalc(component);
-    return fmi3OK;
+
+    return doInitCalc(component);
 }
 
 fmi3Status doExitInitializationMode(DynamicArrayTest component)
 {
+    DEBUGBREAK();
+
+    /* No recalculation needed upon exiting initialization mode:
+       We eagerly calculate outputs during initialization on any
+       changed inputs or parameters. */
+
     component->init_mode = fmi3False;
     return fmi3OK;
 }
 
 fmi3Status doCalc(DynamicArrayTest component, fmi3Float64 currentCommunicationPoint, fmi3Float64 communicationStepSize, fmi3Boolean noSetFMUStatePriorToCurrentPoint, fmi3Boolean* eventHandlingNeeded, fmi3Boolean* terminateSimulation, fmi3Boolean* earlyReturn, fmi3Float64* lastSuccessfulTime)
 {
-    size_t i,size;
     DEBUGBREAK();
 
+    /* We use the same equations as in initialization mode */
     doInitCalc(component);
-
-    for (i=0,size=component->x_dimension_size*component->y_dimension_size;i<size;i++)
-        component->float64_output[i]=component->float64_input[i]*component->float64_parameter[i];
 
     component->last_time=currentCommunicationPoint+communicationStepSize;
     *lastSuccessfulTime = component->last_time;
@@ -335,7 +345,7 @@ FMI3_Export fmi3Status fmi3EnterConfigurationMode(fmi3Instance instance)
 {
     DynamicArrayTest myc = (DynamicArrayTest)instance;
     fmi_verbose_log(myc,"fmi3EnterConfigurationMode()");
-    myc->reconfiguration_mode = 1;
+    myc->reconfiguration_mode = fmi3True;
     return fmi3OK;
 }
 
@@ -346,7 +356,8 @@ FMI3_Export fmi3Status fmi3ExitConfigurationMode(fmi3Instance instance)
     myc->float64_parameter = myrecalloc(myc->float64_parameter,myc->x_dimension_size*myc->y_dimension_size,sizeof(fmi3Float64));
     myc->float64_input = myrecalloc(myc->float64_input,myc->x_dimension_size*myc->y_dimension_size,sizeof(fmi3Float64));
     myc->float64_output = myrecalloc(myc->float64_output,myc->x_dimension_size*myc->y_dimension_size,sizeof(fmi3Float64));
-    myc->reconfiguration_mode = 0;
+    myc->reconfiguration_mode = fmi3False;
+    /* Do not need recalculation, as any extended arrays work out to 0 anyways. */
     return fmi3OK;
 }
 
