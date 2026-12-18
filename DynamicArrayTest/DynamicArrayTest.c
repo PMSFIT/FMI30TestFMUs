@@ -129,6 +129,8 @@ fmi3Status doInit(DynamicArrayTest component)
 
     /* Arrays */
     component->float64_parameter = calloc(component->x_dimension_size*component->y_dimension_size,sizeof(fmi3Float64));
+    for (size_t i=0;i<component->x_dimension_size*component->y_dimension_size;i++)
+        component->float64_parameter[i] = (fmi3Float64)i;
     component->float64_input = calloc(component->x_dimension_size*component->y_dimension_size,sizeof(fmi3Float64));
     component->float64_output = calloc(component->x_dimension_size*component->y_dimension_size,sizeof(fmi3Float64));
 
