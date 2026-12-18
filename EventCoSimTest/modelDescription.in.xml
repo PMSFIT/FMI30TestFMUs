@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fmiModelDescription
+  fmiVersion="@FMU_FMI_VERSION@"
+  modelName="@FMU_MODEL_NAME@"
+  instantiationToken="@FMU_TOKEN@"
+  description="Test FMU for Co-Simulation event mode with early return and scalar Float64 variables"
+  author="@FMU_AUTHOR@"
+  version="@FMU_VERSION@"
+  generationTool="PMSF Manual FMU Framework"
+  generationDateAndTime="@FMU_TIMESTAMP@"
+  variableNamingConvention="structured">
+  <CoSimulation
+    modelIdentifier="@FMU_BCS_MODEL_IDENTIFIER@"
+    canHandleVariableCommunicationStepSize="true"
+    hasEventMode="true"
+    providesEvaluateDiscreteStates="true">
+  </CoSimulation>
+  <LogCategories>
+    <Category name="FMI" description="Enable logging of all FMI calls"/>
+  </LogCategories>
+  <DefaultExperiment startTime="0.0" stepSize="0.020"/>
+  <ModelVariables>
+    <Float64 name="Time" valueReference="0" causality="independent" variability="continuous"/>
+    <Float64 name="Float64Input" valueReference="1" causality="input" variability="discrete" start="1"/>
+    <Float64 name="Float64Output" valueReference="2" causality="output" variability="discrete"/>
+    <Float64 name="Float64Constant" valueReference="3" causality="output" variability="constant" initial="exact" start="5"/>
+    <Float64 name="Float64Parameter" valueReference="4" causality="parameter" variability="tunable" start="4"/>
+    <Float64 name="Float64CalculatedParameter" valueReference="5" causality="calculatedParameter" variability="tunable" initial="calculated"/>
+  </ModelVariables>
+  <ModelStructure>
+    <Output valueReference="2" dependencies="1 4"/>
+    <Output valueReference="3" dependencies=""/>
+    <InitialUnknown valueReference="2" dependencies="1 4"/>
+    <InitialUnknown valueReference="5" dependencies="3 4"/>
+  </ModelStructure>
+</fmiModelDescription>

@@ -31,3 +31,20 @@ $ cd build
 $ cmake ..
 $ cmake --build .
 ```
+
+Simulator
+---------
+
+The build also produces `fmi3sim`, a small command line simulator for
+single FMI 3.0 Co-Simulation FMUs that supports basic and event mode
+co-simulation, with or without early return, as well as periodic,
+countdown, triggered and output clocks.  Inputs and triggered clock activations
+can be read from a CSV file, and outputs and clock activations are
+recorded to a CSV file:
+
+```bash
+$ ./simulator/fmi3sim -o result.csv ClockedPartitionTest/ClockedPartitionTest.fmu
+```
+
+See [simulator/README.md](simulator/README.md) for details.  The
+simulator can be disabled with `-DWITH_SIMULATOR=OFF`.

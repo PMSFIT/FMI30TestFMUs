@@ -119,15 +119,7 @@ void error_log(DynamicArrayTest component, const char* format, ...) {
  * Actual Core Content
  */
 
-fmi3Status doInitCalc(DynamicArrayTest component)
-{
-    DEBUGBREAK();
-
-    for (size_t i=0;i<component->x_dimension_size*component->y_dimension_size;i++)
-        component->float64_output[i]=component->float64_input[i]*component->float64_parameter[i];
-
-    return fmi3OK;
-}
+fmi3Status doInitCalc(DynamicArrayTest component);
 
 fmi3Status doInit(DynamicArrayTest component)
 {
@@ -163,6 +155,16 @@ fmi3Status doInit(DynamicArrayTest component)
     return doInitCalc(component);
 }
 
+fmi3Status doInitCalc(DynamicArrayTest component)
+{
+    DEBUGBREAK();
+
+    for (size_t i=0;i<component->x_dimension_size*component->y_dimension_size;i++)
+        component->float64_output[i]=component->float64_input[i]*component->float64_parameter[i];
+
+    return fmi3OK;
+}
+
 fmi3Status doEnterInitializationMode(DynamicArrayTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
 {
     DEBUGBREAK();
@@ -180,8 +182,8 @@ fmi3Status doExitInitializationMode(DynamicArrayTest component)
     /* No recalculation needed upon exiting initialization mode:
        We eagerly calculate outputs during initialization on any
        changed inputs or parameters. */
-
     component->init_mode = fmi3False;
+
     return fmi3OK;
 }
 
@@ -197,6 +199,7 @@ fmi3Status doCalc(DynamicArrayTest component, fmi3Float64 currentCommunicationPo
     *eventHandlingNeeded = fmi3False;
     *earlyReturn = fmi3False;
     *terminateSimulation = fmi3False;
+
     return fmi3OK;
 }
 

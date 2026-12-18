@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fmiModelDescription
+  fmiVersion="@FMU_FMI_VERSION@"
+  modelName="@FMU_MODEL_NAME@"
+  instantiationToken="@FMU_TOKEN@"
+  description="Simple Test FMU for Scalar Variable Types with Clocked Partitions"
+  author="@FMU_AUTHOR@"
+  version="@FMU_VERSION@"
+  generationTool="PMSF Manual FMU Framework"
+  generationDateAndTime="@FMU_TIMESTAMP@"
+  variableNamingConvention="structured">
+  <CoSimulation
+    modelIdentifier="@FMU_BCS_MODEL_IDENTIFIER@"
+    canHandleVariableCommunicationStepSize="true"
+    hasEventMode="true"
+    providesEvaluateDiscreteStates="true">
+  </CoSimulation>
+  <LogCategories>
+    <Category name="FMI" description="Enable logging of all FMI calls"/>
+  </LogCategories>
+  <DefaultExperiment startTime="0.0" stepSize="0.020"/>
+  <ModelVariables>
+    <Float64 name="Time" valueReference="0" causality="independent" variability="continuous"/>
+    <Float64 name="Float64Input" valueReference="1" causality="input" variability="discrete" start="1"/>
+    <Float64 name="Float64Output" valueReference="2" causality="output" variability="discrete"/>
+    <Float64 name="Float64Constant" valueReference="3" causality="output" variability="constant" initial="exact" start="5"/>
+    <Float64 name="Float64Parameter" valueReference="4" causality="parameter" variability="tunable" start="4"/>
+    <Float64 name="Float64CalculatedParameter" valueReference="5" causality="calculatedParameter" variability="tunable" initial="calculated"/>
+    <Float64 name="Partition1Input" valueReference="6" causality="input" variability="discrete" clocks="10" start="1"/>
+    <Float64 name="Partition1Output" valueReference="7" causality="output" variability="discrete" clocks="10"/>
+    <Float64 name="Partition2Input" valueReference="8" causality="input" variability="discrete" clocks="11" start="2"/>
+    <Float64 name="Partition2Output" valueReference="9" causality="output" variability="discrete" clocks="11"/>
+    <Clock name="Partition1Clock" valueReference="10" causality="input" intervalVariability="@CLOCKED_PARTITION_INTERVAL_VARIABILITY@" canBeDeactivated="false" intervalDecimal="0.060" shiftDecimal="0.020"/>
+    <Clock name="Partition2Clock" valueReference="11" causality="input" intervalVariability="@CLOCKED_PARTITION_INTERVAL_VARIABILITY@" canBeDeactivated="false" intervalDecimal="0.120" shiftDecimal="0.0"/>
+  </ModelVariables>
+  <ModelStructure>
+    <Output valueReference="2" dependencies="1 4"/>
+    <Output valueReference="3" dependencies=""/>
+    <Output valueReference="7" dependencies="6"/>
+    <Output valueReference="9" dependencies="8"/>
+    <InitialUnknown valueReference="2" dependencies="1 4"/>
+    <InitialUnknown valueReference="5" dependencies="3 4"/>
+  </ModelStructure>
+</fmiModelDescription>
