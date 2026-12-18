@@ -1399,7 +1399,7 @@ FMI3_Export fmi3Instance fmi3InstantiateModelExchange(
     fmi3LogMessageCallback     logMessage)
 {
     if (loggingOn && logMessage)
-        logMessage(instanceEnvironment,fmi3Error,"FMI","Unsupported function fmi3InstantateModelExchange called!");
+        logMessage(instanceEnvironment,fmi3Error,"FMI","Unsupported function fmi3InstantiateModelExchange called!");
     return NULL;
 }
 
@@ -1416,7 +1416,7 @@ FMI3_Export fmi3Instance fmi3InstantiateScheduledExecution(
     fmi3UnlockPreemptionCallback   unlockPreemption)
 {
     if (loggingOn && logMessage)
-        logMessage(instanceEnvironment,fmi3Error,"FMI","Unsupported function fmi3InstantateScheduledExecution called!");
+        logMessage(instanceEnvironment,fmi3Error,"FMI","Unsupported function fmi3InstantiateScheduledExecution called!");
     return NULL;
 }
 
