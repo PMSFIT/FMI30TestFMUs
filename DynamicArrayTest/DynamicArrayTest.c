@@ -139,12 +139,26 @@ fmi3Status doInit(DynamicArrayTest component)
 
     /* Arrays */
     component->float64_parameter = calloc(component->x_dimension_size*component->y_dimension_size,sizeof(fmi3Float64));
+    if (!component->float64_parameter) {
+        error_log(component, "Failed to allocate memory for float64_parameter");
+        return fmi3Error;
+    }
     for (size_t i=0;i<component->x_dimension_size*component->y_dimension_size;i++)
         component->float64_parameter[i] = (fmi3Float64)i;
+
     component->float64_input = calloc(component->x_dimension_size*component->y_dimension_size,sizeof(fmi3Float64));
+    if (!component->float64_input) {
+        error_log(component, "Failed to allocate memory for float64_input");
+        return fmi3Error;
+    }
     for (size_t j=0;j<component->x_dimension_size*component->y_dimension_size;j++)
         component->float64_input[j] = 1.0;
+
     component->float64_output = calloc(component->x_dimension_size*component->y_dimension_size,sizeof(fmi3Float64));
+    if (!component->float64_output) {
+        error_log(component, "Failed to allocate memory for float64_output");
+        return fmi3Error;
+    }
 
     return doInitCalc(component);
 }
@@ -356,6 +370,10 @@ FMI3_Export fmi3Status fmi3ExitConfigurationMode(fmi3Instance instance)
     myc->float64_parameter = myrecalloc(myc->float64_parameter,myc->x_dimension_size*myc->y_dimension_size,sizeof(fmi3Float64));
     myc->float64_input = myrecalloc(myc->float64_input,myc->x_dimension_size*myc->y_dimension_size,sizeof(fmi3Float64));
     myc->float64_output = myrecalloc(myc->float64_output,myc->x_dimension_size*myc->y_dimension_size,sizeof(fmi3Float64));
+    if (!myc->float64_parameter || !myc->float64_input || !myc->float64_output) {
+        error_log(myc, "Failed to allocate memory during reconfiguration");
+        return fmi3Error;
+    }
     myc->reconfiguration_mode = fmi3False;
     /* Do not need recalculation, as any extended arrays work out to 0 anyways. */
     return fmi3OK;
