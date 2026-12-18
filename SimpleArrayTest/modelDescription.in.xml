@@ -24,7 +24,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Boolean>
-    <Boolean name="BooleanOutput" valueReference="1" causality="output" variability="discrete" initial="exact" start="false">
+    <Boolean name="BooleanOutput" valueReference="1" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Boolean>
@@ -44,7 +44,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </UInt64>
-    <UInt64 name="UInt64Output" valueReference="6" causality="output" variability="discrete" initial="exact" start="4">
+    <UInt64 name="UInt64Output" valueReference="6" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </UInt64>
@@ -64,7 +64,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Int64>
-    <Int64 name="Int64Output" valueReference="11" causality="output" variability="discrete" initial="exact" start="4">
+    <Int64 name="Int64Output" valueReference="11" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Int64>
@@ -84,7 +84,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </UInt32>
-    <UInt32 name="UInt32Output" valueReference="16" causality="output" variability="discrete" initial="exact" start="4">
+    <UInt32 name="UInt32Output" valueReference="16" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </UInt32>
@@ -104,7 +104,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Int32>
-    <Int32 name="Int32Output" valueReference="21" causality="output" variability="discrete" initial="exact" start="4">
+    <Int32 name="Int32Output" valueReference="21" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Int32>
@@ -124,7 +124,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </UInt16>
-    <UInt16 name="UInt16Output" valueReference="26" causality="output" variability="discrete" initial="exact" start="4">
+    <UInt16 name="UInt16Output" valueReference="26" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </UInt16>
@@ -144,7 +144,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Int16>
-    <Int16 name="Int16Output" valueReference="31" causality="output" variability="discrete" initial="exact" start="4">
+    <Int16 name="Int16Output" valueReference="31" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Int16>
@@ -164,7 +164,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </UInt8>
-    <UInt8 name="UInt8Output" valueReference="36" causality="output" variability="discrete" initial="exact" start="4">
+    <UInt8 name="UInt8Output" valueReference="36" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </UInt8>
@@ -184,7 +184,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Int8>
-    <Int8 name="Int8Output" valueReference="41" causality="output" variability="discrete" initial="exact" start="4">
+    <Int8 name="Int8Output" valueReference="41" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Int8>
@@ -205,7 +205,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Float64>
-    <Float64 name="Float64Output" valueReference="47" causality="output" variability="discrete" initial="exact" start="4">
+    <Float64 name="Float64Output" valueReference="47" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Float64>
@@ -225,7 +225,7 @@
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Float32>
-    <Float32 name="Float32Output" valueReference="52" causality="output" variability="discrete" initial="exact" start="4">
+    <Float32 name="Float32Output" valueReference="52" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
     </Float32>
@@ -246,10 +246,9 @@
       <Dimension start="3"/>
       <Start value="abcd"/>
     </String>
-    <String name="StringOutput" valueReference="57" causality="output" variability="discrete" initial="exact">
+    <String name="StringOutput" valueReference="57" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
-      <Start value="abcdefgh"/>
     </String>
     <String name="StringConstant" valueReference="58" causality="output" variability="constant" initial="exact">
       <Dimension start="2"/>
@@ -261,25 +260,22 @@
       <Dimension start="3"/>
       <Start value="efgh"/>
     </String>
-    <String name="StringCalculatedParameter" valueReference="60" causality="calculatedParameter" variability="tunable" initial="approx">
+    <String name="StringCalculatedParameter" valueReference="60" causality="calculatedParameter" variability="tunable">
       <Dimension start="2"/>
       <Dimension start="3"/>
-      <Start value="efghijkl"/>
     </String>
     <Binary name="BinaryInput" valueReference="61" causality="input" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
       <Start value=""/>
     </Binary>
-    <Binary name="BinaryOutput" valueReference="62" causality="output" variability="discrete" initial="exact">
+    <Binary name="BinaryOutput" valueReference="62" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
-      <Start value=""/>
     </Binary>
-    <Binary name="XOROutput" valueReference="63" causality="output" variability="discrete" initial="exact">
+    <Binary name="XOROutput" valueReference="63" causality="output" variability="discrete">
       <Dimension start="2"/>
       <Dimension start="3"/>
-      <Start value=""/>
     </Binary>
     <Binary name="BinaryConstant" valueReference="64" causality="output" variability="constant" initial="exact">
       <Dimension start="2"/>
@@ -291,10 +287,9 @@
       <Dimension start="3"/>
       <Start value="1DE4"/>
     </Binary>
-    <Binary name="BinaryCalculatedParameter" valueReference="66" causality="calculatedParameter" variability="tunable" initial="approx">
+    <Binary name="BinaryCalculatedParameter" valueReference="66" causality="calculatedParameter" variability="tunable">
       <Dimension start="2"/>
       <Dimension start="3"/>
-      <Start value="A30B"/>
     </Binary>    
   </ModelVariables>
   <ModelStructure>

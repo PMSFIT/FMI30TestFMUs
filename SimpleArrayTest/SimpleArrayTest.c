@@ -257,270 +257,6 @@ static void BinaryXorAll(my3Binary output[2][3], size_t outputSizes[2][3],
     }
 }
 
-fmi3Status doInit(SimpleArrayTest component)
-{
-    int i;
-
-    DEBUGBREAK();
-
-    /* Booleans */
-    for (i = 0; i<FMI_BOOLEAN_VARS; i++) {
-        switch (i) {
-            case FMI_BOOLEAN_BOOLEANINPUT_IDX:
-            case FMI_BOOLEAN_BOOLEANCONSTANT_IDX:
-            case FMI_BOOLEAN_BOOLEANPARAMETER_IDX:
-                SetAll(component->boolean_vars[i],fmi3True);
-                break;
-            case FMI_BOOLEAN_BOOLEANOUTPUT_IDX:
-            case FMI_BOOLEAN_BOOLEANCALCULATEDPARAMETER_IDX:
-                SetAll(component->boolean_vars[i],fmi3False);
-                break;
-        }
-    }
-
-    /* Integers */
-    for (i = 0; i<FMI_UINT64_VARS; i++) {
-        switch (i) {
-            case FMI_UINT64_UINT64INPUT_IDX:
-                SetAll(component->uint64_vars[i],1);
-                break;
-            case FMI_UINT64_UINT64OUTPUT_IDX:
-                SetAll(component->uint64_vars[i],4);
-                break;
-            case FMI_UINT64_UINT64CONSTANT_IDX:
-                SetAll(component->uint64_vars[i],5);
-                break;
-            case FMI_UINT64_UINT64PARAMETER_IDX:
-                SetAll(component->uint64_vars[i],4);
-                break;
-            case FMI_UINT64_UINT64CALCULATEDPARAMETER_IDX:
-                SetAll(component->uint64_vars[i],20);
-                break;
-        }
-    }
-    for (i = 0; i<FMI_INT64_VARS; i++) {
-        switch (i) {
-            case FMI_INT64_INT64INPUT_IDX:
-                SetAll(component->int64_vars[i],1);
-                break;
-            case FMI_INT64_INT64OUTPUT_IDX:
-                SetAll(component->int64_vars[i],4);
-                break;
-            case FMI_INT64_INT64CONSTANT_IDX:
-                SetAll(component->int64_vars[i],5);
-                break;
-            case FMI_INT64_INT64PARAMETER_IDX:
-                SetAll(component->int64_vars[i],4);
-                break;
-            case FMI_INT64_INT64CALCULATEDPARAMETER_IDX:
-                SetAll(component->int64_vars[i],20);
-                break;
-        }
-    }
-    for (i = 0; i<FMI_UINT32_VARS; i++) {
-        switch (i) {
-            case FMI_UINT32_UINT32INPUT_IDX:
-                SetAll(component->uint32_vars[i],1);
-                break;
-            case FMI_UINT32_UINT32OUTPUT_IDX:
-                SetAll(component->uint32_vars[i],4);
-                break;
-            case FMI_UINT32_UINT32CONSTANT_IDX:
-                SetAll(component->uint32_vars[i],5);
-                break;
-            case FMI_UINT32_UINT32PARAMETER_IDX:
-                SetAll(component->uint32_vars[i],4);
-                break;
-            case FMI_UINT32_UINT32CALCULATEDPARAMETER_IDX:
-                SetAll(component->uint32_vars[i],20);
-                break;
-        }
-    }
-    for (i = 0; i<FMI_INT32_VARS; i++) {
-        switch (i) {
-            case FMI_INT32_INT32INPUT_IDX:
-                SetAll(component->int32_vars[i],1);
-                break;
-            case FMI_INT32_INT32OUTPUT_IDX:
-                SetAll(component->int32_vars[i],4);
-                break;
-            case FMI_INT32_INT32CONSTANT_IDX:
-                SetAll(component->int32_vars[i],5);
-                break;
-            case FMI_INT32_INT32PARAMETER_IDX:
-                SetAll(component->int32_vars[i],4);
-                break;
-            case FMI_INT32_INT32CALCULATEDPARAMETER_IDX:
-                SetAll(component->int32_vars[i],20);
-                break;
-        }
-    }
-    for (i = 0; i<FMI_UINT16_VARS; i++) {
-        switch (i) {
-            case FMI_UINT16_UINT16INPUT_IDX:
-                SetAll(component->uint16_vars[i],1);
-                break;
-            case FMI_UINT16_UINT16OUTPUT_IDX:
-                SetAll(component->uint16_vars[i],4);
-                break;
-            case FMI_UINT16_UINT16CONSTANT_IDX:
-                SetAll(component->uint16_vars[i],5);
-                break;
-            case FMI_UINT16_UINT16PARAMETER_IDX:
-                SetAll(component->uint16_vars[i],4);
-                break;
-            case FMI_UINT16_UINT16CALCULATEDPARAMETER_IDX:
-                SetAll(component->uint16_vars[i],20);
-                break;
-        }
-    }
-    for (i = 0; i<FMI_INT16_VARS; i++) {
-        switch (i) {
-            case FMI_INT16_INT16INPUT_IDX:
-                SetAll(component->int16_vars[i],1);
-                break;
-            case FMI_INT16_INT16OUTPUT_IDX:
-                SetAll(component->int16_vars[i],4);
-                break;
-            case FMI_INT16_INT16CONSTANT_IDX:
-                SetAll(component->int16_vars[i],5);
-                break;
-            case FMI_INT16_INT16PARAMETER_IDX:
-                SetAll(component->int16_vars[i],4);
-                break;
-            case FMI_INT16_INT16CALCULATEDPARAMETER_IDX:
-                SetAll(component->int16_vars[i],20);
-                break;
-        }
-    }
-    for (i = 0; i<FMI_UINT8_VARS; i++) {
-        switch (i) {
-            case FMI_UINT8_UINT8INPUT_IDX:
-                SetAll(component->uint8_vars[i],1);
-                break;
-            case FMI_UINT8_UINT8OUTPUT_IDX:
-                SetAll(component->uint8_vars[i],4);
-                break;
-            case FMI_UINT8_UINT8CONSTANT_IDX:
-                SetAll(component->uint8_vars[i],5);
-                break;
-            case FMI_UINT8_UINT8PARAMETER_IDX:
-                SetAll(component->uint8_vars[i],4);
-                break;
-            case FMI_UINT8_UINT8CALCULATEDPARAMETER_IDX:
-                SetAll(component->uint8_vars[i],20);
-                break;
-        }
-    }
-    for (i = 0; i<FMI_INT8_VARS; i++) {
-        switch (i) {
-            case FMI_INT8_INT8INPUT_IDX:
-                SetAll(component->int8_vars[i],1);
-                break;
-            case FMI_INT8_INT8OUTPUT_IDX:
-                SetAll(component->int8_vars[i],4);
-                break;
-            case FMI_INT8_INT8CONSTANT_IDX:
-                SetAll(component->int8_vars[i],5);
-                break;
-            case FMI_INT8_INT8PARAMETER_IDX:
-                SetAll(component->int8_vars[i],4);
-                break;
-            case FMI_INT8_INT8CALCULATEDPARAMETER_IDX:
-                SetAll(component->int8_vars[i],20);
-                break;
-        }
-    }
-
-    /* Reals */
-    for (i = 0; i<FMI_FLOAT64_VARS; i++) {
-        switch (i) {
-            case FMI_FLOAT64_TIME_IDX:
-                SetAll(component->float64_vars[i],0.0);
-                break;
-            case FMI_FLOAT64_FLOAT64INPUT_IDX:
-                SetAll(component->float64_vars[i],1);
-                break;
-            case FMI_FLOAT64_FLOAT64OUTPUT_IDX:
-                SetAll(component->float64_vars[i],4);
-                break;
-            case FMI_FLOAT64_FLOAT64CONSTANT_IDX:
-                SetAll(component->float64_vars[i],5);
-                break;
-            case FMI_FLOAT64_FLOAT64PARAMETER_IDX:
-                SetAll(component->float64_vars[i],4);
-                break;
-            case FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX:
-                SetAll(component->float64_vars[i],20);
-                break;
-        }
-    }
-    for (i = 0; i<FMI_FLOAT32_VARS; i++) {
-        switch (i) {
-            case FMI_FLOAT32_FLOAT32INPUT_IDX:
-                SetAll(component->float32_vars[i],1);
-                break;
-            case FMI_FLOAT32_FLOAT32OUTPUT_IDX:
-                SetAll(component->float32_vars[i],4);
-                break;
-            case FMI_FLOAT32_FLOAT32CONSTANT_IDX:
-                SetAll(component->float32_vars[i],5);
-                break;
-            case FMI_FLOAT32_FLOAT32PARAMETER_IDX:
-                SetAll(component->float32_vars[i],4);
-                break;
-            case FMI_FLOAT32_FLOAT32CALCULATEDPARAMETER_IDX:
-                SetAll(component->float32_vars[i],20);
-                break;
-        }
-    }
-
-    /* Strings */
-    for (i = 0; i<FMI_STRING_VARS; i++) {
-        switch (i) {
-            case FMI_STRING_STRINGINPUT_IDX:
-                SetAll(component->string_vars[i],strdup("abcd"));
-                break;
-            case FMI_STRING_STRINGOUTPUT_IDX:
-                SetAll(component->string_vars[i],strdup("abcdefgh"));
-                break;
-            case FMI_STRING_STRINGCONSTANT_IDX:
-                SetAll(component->string_vars[i],strdup("ijkl"));
-                break;
-            case FMI_STRING_STRINGPARAMETER_IDX:
-                SetAll(component->string_vars[i],strdup("efgh"));
-                break;
-            case FMI_STRING_STRINGCALCULATEDPARAMETER_IDX:
-                SetAll(component->string_vars[i],strdup("efghijkl"));
-                break;
-        }
-    }
-
-    /* Binaries */
-    for (i = 0; i<FMI_BINARY_VARS; i++) {
-        switch (i) {
-            case FMI_BINARY_BINARYCONSTANT_IDX:
-                SetAll(component->binary_vars[i],(my3Binary)strdup("\xBE\xEF"));
-                SetAll(component->binary_sizes[i],strlen((char*)component->binary_vars[i][0][0]));
-                break;
-            case FMI_BINARY_BINARYPARAMETER_IDX:
-                SetAll(component->binary_vars[i],(my3Binary)strdup("\x1D\xE4"));
-                SetAll(component->binary_sizes[i],strlen((char*)component->binary_vars[i][0][0]));
-                break;
-            case FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX:
-                SetAll(component->binary_vars[i],(my3Binary)strdup("\xA3\x0B"));
-                SetAll(component->binary_sizes[i],strlen((char*)component->binary_vars[i][0][0]));
-                break;
-            default:
-                SetAll(component->binary_vars[i],NULL);
-                SetAll(component->binary_sizes[i],0);
-                break;
-        }
-    }
-
-    return fmi3OK;
-}
-
 fmi3Status doInitCalc(SimpleArrayTest component)
 {
     DEBUGBREAK();
@@ -558,29 +294,6 @@ fmi3Status doInitCalc(SimpleArrayTest component)
         component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX],
         component->binary_vars[FMI_BINARY_BINARYCONSTANT_IDX],
         component->binary_sizes[FMI_BINARY_BINARYCONSTANT_IDX]);
-    return fmi3OK;
-}
-
-fmi3Status doEnterInitializationMode(SimpleArrayTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
-{
-    component->last_time = startTime;
-    SetAll(component->float64_vars[FMI_FLOAT64_TIME_IDX],component->last_time);
-    component->init_mode = fmi3True;
-    doInitCalc(component);
-    return fmi3OK;
-}
-
-fmi3Status doExitInitializationMode(SimpleArrayTest component)
-{
-    component->init_mode = fmi3False;
-    return fmi3OK;
-}
-
-fmi3Status doCalc(SimpleArrayTest component, fmi3Float64 currentCommunicationPoint, fmi3Float64 communicationStepSize, fmi3Boolean noSetFMUStatePriorToCurrentPoint, fmi3Boolean* eventHandlingNeeded, fmi3Boolean* terminateSimulation, fmi3Boolean* earlyReturn, fmi3Float64* lastSuccessfulTime)
-{
-    DEBUGBREAK();
-
-    doInitCalc(component);
 
     BindoAll(component->boolean_vars[FMI_BOOLEAN_BOOLEANOUTPUT_IDX],
         FMI_BOOLEAN_XOR,component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANINPUT_IDX]);
@@ -620,6 +333,268 @@ fmi3Status doCalc(SimpleArrayTest component, fmi3Float64 currentCommunicationPoi
         component->binary_sizes[FMI_BINARY_BINARYINPUT_IDX],
         component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],
         component->binary_sizes[FMI_BINARY_BINARYPARAMETER_IDX]);
+
+    return fmi3OK;
+}
+
+fmi3Status doInit(SimpleArrayTest component)
+{
+    int i;
+
+    DEBUGBREAK();
+
+    /* Booleans */
+    for (i = 0; i<FMI_BOOLEAN_VARS; i++) {
+        switch (i) {
+            case FMI_BOOLEAN_BOOLEANINPUT_IDX:
+            case FMI_BOOLEAN_BOOLEANCONSTANT_IDX:
+            case FMI_BOOLEAN_BOOLEANPARAMETER_IDX:
+                SetAll(component->boolean_vars[i],fmi3True);
+                break;
+            default:
+                SetAll(component->boolean_vars[i],fmi3False);
+                break;
+        }
+    }
+
+    /* Integers */
+    for (i = 0; i<FMI_UINT64_VARS; i++) {
+        switch (i) {
+            case FMI_UINT64_UINT64INPUT_IDX:
+                SetAll(component->uint64_vars[i],1);
+                break;
+            case FMI_UINT64_UINT64CONSTANT_IDX:
+                SetAll(component->uint64_vars[i],5);
+                break;
+            case FMI_UINT64_UINT64PARAMETER_IDX:
+                SetAll(component->uint64_vars[i],4);
+                break;
+            default:
+                SetAll(component->uint64_vars[i],0);
+                break;
+        }
+    }
+    for (i = 0; i<FMI_INT64_VARS; i++) {
+        switch (i) {
+            case FMI_INT64_INT64INPUT_IDX:
+                SetAll(component->int64_vars[i],1);
+                break;
+            case FMI_INT64_INT64CONSTANT_IDX:
+                SetAll(component->int64_vars[i],5);
+                break;
+            case FMI_INT64_INT64PARAMETER_IDX:
+                SetAll(component->int64_vars[i],4);
+                break;
+            default:
+                SetAll(component->int64_vars[i],0);
+                break;
+        }
+    }
+    for (i = 0; i<FMI_UINT32_VARS; i++) {
+        switch (i) {
+            case FMI_UINT32_UINT32INPUT_IDX:
+                SetAll(component->uint32_vars[i],1);
+                break;
+            case FMI_UINT32_UINT32CONSTANT_IDX:
+                SetAll(component->uint32_vars[i],5);
+                break;
+            case FMI_UINT32_UINT32PARAMETER_IDX:
+                SetAll(component->uint32_vars[i],4);
+                break;
+            default:
+                SetAll(component->uint32_vars[i],0);
+                break;
+        }
+    }
+    for (i = 0; i<FMI_INT32_VARS; i++) {
+        switch (i) {
+            case FMI_INT32_INT32INPUT_IDX:
+                SetAll(component->int32_vars[i],1);
+                break;
+            case FMI_INT32_INT32CONSTANT_IDX:
+                SetAll(component->int32_vars[i],5);
+                break;
+            case FMI_INT32_INT32PARAMETER_IDX:
+                SetAll(component->int32_vars[i],4);
+                break;
+            default:
+                SetAll(component->int32_vars[i],0);
+                break;
+        }
+    }
+    for (i = 0; i<FMI_UINT16_VARS; i++) {
+        switch (i) {
+            case FMI_UINT16_UINT16INPUT_IDX:
+                SetAll(component->uint16_vars[i],1);
+                break;
+            case FMI_UINT16_UINT16CONSTANT_IDX:
+                SetAll(component->uint16_vars[i],5);
+                break;
+            case FMI_UINT16_UINT16PARAMETER_IDX:
+                SetAll(component->uint16_vars[i],4);
+                break;
+            default:
+                SetAll(component->uint16_vars[i],0);
+                break;
+        }
+    }
+    for (i = 0; i<FMI_INT16_VARS; i++) {
+        switch (i) {
+            case FMI_INT16_INT16INPUT_IDX:
+                SetAll(component->int16_vars[i],1);
+                break;
+            case FMI_INT16_INT16CONSTANT_IDX:
+                SetAll(component->int16_vars[i],5);
+                break;
+            case FMI_INT16_INT16PARAMETER_IDX:
+                SetAll(component->int16_vars[i],4);
+                break;
+            default:
+                SetAll(component->int16_vars[i],0);
+                break;
+        }
+    }
+    for (i = 0; i<FMI_UINT8_VARS; i++) {
+        switch (i) {
+            case FMI_UINT8_UINT8INPUT_IDX:
+                SetAll(component->uint8_vars[i],1);
+                break;
+            case FMI_UINT8_UINT8CONSTANT_IDX:
+                SetAll(component->uint8_vars[i],5);
+                break;
+            case FMI_UINT8_UINT8PARAMETER_IDX:
+                SetAll(component->uint8_vars[i],4);
+                break;
+            default:
+                SetAll(component->uint8_vars[i],0);
+                break;
+        }
+    }
+    for (i = 0; i<FMI_INT8_VARS; i++) {
+        switch (i) {
+            case FMI_INT8_INT8INPUT_IDX:
+                SetAll(component->int8_vars[i],1);
+                break;
+            case FMI_INT8_INT8CONSTANT_IDX:
+                SetAll(component->int8_vars[i],5);
+                break;
+            case FMI_INT8_INT8PARAMETER_IDX:
+                SetAll(component->int8_vars[i],4);
+                break;
+            default:
+                SetAll(component->int8_vars[i],0);
+                break;
+        }
+    }
+
+    /* Reals */
+    for (i = 0; i<FMI_FLOAT64_VARS; i++) {
+        switch (i) {
+            case FMI_FLOAT64_TIME_IDX:
+                SetAll(component->float64_vars[i],0.0);
+                break;
+            case FMI_FLOAT64_FLOAT64INPUT_IDX:
+                SetAll(component->float64_vars[i],1);
+                break;
+            case FMI_FLOAT64_FLOAT64CONSTANT_IDX:
+                SetAll(component->float64_vars[i],5);
+                break;
+            case FMI_FLOAT64_FLOAT64PARAMETER_IDX:
+                SetAll(component->float64_vars[i],4);
+                break;
+            default:
+                SetAll(component->float64_vars[i],0);
+                break;
+        }
+    }
+    for (i = 0; i<FMI_FLOAT32_VARS; i++) {
+        switch (i) {
+            case FMI_FLOAT32_FLOAT32INPUT_IDX:
+                SetAll(component->float32_vars[i],1);
+                break;
+            case FMI_FLOAT32_FLOAT32CONSTANT_IDX:
+                SetAll(component->float32_vars[i],5);
+                break;
+            case FMI_FLOAT32_FLOAT32PARAMETER_IDX:
+                SetAll(component->float32_vars[i],4);
+                break;
+            default:
+                SetAll(component->float32_vars[i],0);
+                break;
+        }
+    }
+
+    /* Strings */
+    for (i = 0; i<FMI_STRING_VARS; i++) {
+        switch (i) {
+            case FMI_STRING_STRINGINPUT_IDX:
+                SetAll(component->string_vars[i],strdup("abcd"));
+                break;
+            case FMI_STRING_STRINGCONSTANT_IDX:
+                SetAll(component->string_vars[i],strdup("ijkl"));
+                break;
+            case FMI_STRING_STRINGPARAMETER_IDX:
+                SetAll(component->string_vars[i],strdup("efgh"));
+                break;
+            default:
+                SetAll(component->string_vars[i],NULL);
+                break;
+        }
+    }
+
+    /* Binaries */
+    for (i = 0; i<FMI_BINARY_VARS; i++) {
+        switch (i) {
+            case FMI_BINARY_BINARYCONSTANT_IDX:
+                SetAll(component->binary_vars[i],(my3Binary)strdup("\xBE\xEF"));
+                SetAll(component->binary_sizes[i],strlen((char*)component->binary_vars[i][0][0]));
+                break;
+            case FMI_BINARY_BINARYPARAMETER_IDX:
+                SetAll(component->binary_vars[i],(my3Binary)strdup("\x1D\xE4"));
+                SetAll(component->binary_sizes[i],strlen((char*)component->binary_vars[i][0][0]));
+                break;
+            case FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX:
+                SetAll(component->binary_vars[i],(my3Binary)strdup("\xA3\x0B"));
+                SetAll(component->binary_sizes[i],strlen((char*)component->binary_vars[i][0][0]));
+                break;
+            default:
+                SetAll(component->binary_vars[i],NULL);
+                SetAll(component->binary_sizes[i],0);
+                break;
+        }
+    }
+
+    return doInitCalc(component);
+}
+
+fmi3Status doEnterInitializationMode(SimpleArrayTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
+{
+    DEBUGBREAK();
+
+    component->last_time = startTime;
+    SetAll(component->float64_vars[FMI_FLOAT64_TIME_IDX],component->last_time);
+    component->init_mode = fmi3True;
+
+    return doInitCalc(component);
+}
+
+fmi3Status doExitInitializationMode(SimpleArrayTest component)
+{
+    DEBUGBREAK();
+
+    /* Outputs are recalculated eagerly when inputs or parameters change. */
+    component->init_mode = fmi3False;
+
+    return fmi3OK;
+}
+
+fmi3Status doCalc(SimpleArrayTest component, fmi3Float64 currentCommunicationPoint, fmi3Float64 communicationStepSize, fmi3Boolean noSetFMUStatePriorToCurrentPoint, fmi3Boolean* eventHandlingNeeded, fmi3Boolean* terminateSimulation, fmi3Boolean* earlyReturn, fmi3Float64* lastSuccessfulTime)
+{
+    DEBUGBREAK();
+
+    /* We use the same equations as in initialization mode */
+    doInitCalc(component);
+
     component->last_time=currentCommunicationPoint+communicationStepSize;
     SetAll(component->float64_vars[FMI_FLOAT64_TIME_IDX],component->last_time);
     *lastSuccessfulTime = component->last_time;

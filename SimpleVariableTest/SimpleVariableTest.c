@@ -122,270 +122,6 @@ void error_log(SimpleVariableTest component, const char* format, ...) {
 
 #define FMI_BOOLEAN_XOR(a,b) ((a) ? (!(b)) : (b))
 
-fmi3Status doInit(SimpleVariableTest component)
-{
-    int i;
-
-    DEBUGBREAK();
-
-    /* Booleans */
-    for (i = 0; i<FMI_BOOLEAN_VARS; i++) {
-        switch (i) {
-            case FMI_BOOLEAN_BOOLEANINPUT_IDX:
-            case FMI_BOOLEAN_BOOLEANCONSTANT_IDX:
-            case FMI_BOOLEAN_BOOLEANPARAMETER_IDX:
-                component->boolean_vars[i] = fmi3True;
-                break;
-            case FMI_BOOLEAN_BOOLEANOUTPUT_IDX:
-            case FMI_BOOLEAN_BOOLEANCALCULATEDPARAMETER_IDX:
-                component->boolean_vars[i] = fmi3False;
-                break;
-        }
-    }
-
-    /* Integers */
-    for (i = 0; i<FMI_UINT64_VARS; i++) {
-        switch (i) {
-            case FMI_UINT64_UINT64INPUT_IDX:
-                component->uint64_vars[i] = 1;
-                break;
-            case FMI_UINT64_UINT64OUTPUT_IDX:
-                component->uint64_vars[i] = 4;
-                break;
-            case FMI_UINT64_UINT64CONSTANT_IDX:
-                component->uint64_vars[i] = 5;
-                break;
-            case FMI_UINT64_UINT64PARAMETER_IDX:
-                component->uint64_vars[i] = 4;
-                break;
-            case FMI_UINT64_UINT64CALCULATEDPARAMETER_IDX:
-                component->uint64_vars[i] = 20;
-                break;
-        }
-    }
-    for (i = 0; i<FMI_INT64_VARS; i++) {
-        switch (i) {
-            case FMI_INT64_INT64INPUT_IDX:
-                component->int64_vars[i] = 1;
-                break;
-            case FMI_INT64_INT64OUTPUT_IDX:
-                component->int64_vars[i] = 4;
-                break;
-            case FMI_INT64_INT64CONSTANT_IDX:
-                component->int64_vars[i] = 5;
-                break;
-            case FMI_INT64_INT64PARAMETER_IDX:
-                component->int64_vars[i] = 4;
-                break;
-            case FMI_INT64_INT64CALCULATEDPARAMETER_IDX:
-                component->int64_vars[i] = 20;
-                break;
-        }
-    }
-    for (i = 0; i<FMI_UINT32_VARS; i++) {
-        switch (i) {
-            case FMI_UINT32_UINT32INPUT_IDX:
-                component->uint32_vars[i] = 1;
-                break;
-            case FMI_UINT32_UINT32OUTPUT_IDX:
-                component->uint32_vars[i] = 4;
-                break;
-            case FMI_UINT32_UINT32CONSTANT_IDX:
-                component->uint32_vars[i] = 5;
-                break;
-            case FMI_UINT32_UINT32PARAMETER_IDX:
-                component->uint32_vars[i] = 4;
-                break;
-            case FMI_UINT32_UINT32CALCULATEDPARAMETER_IDX:
-                component->uint32_vars[i] = 20;
-                break;
-        }
-    }
-    for (i = 0; i<FMI_INT32_VARS; i++) {
-        switch (i) {
-            case FMI_INT32_INT32INPUT_IDX:
-                component->int32_vars[i] = 1;
-                break;
-            case FMI_INT32_INT32OUTPUT_IDX:
-                component->int32_vars[i] = 4;
-                break;
-            case FMI_INT32_INT32CONSTANT_IDX:
-                component->int32_vars[i] = 5;
-                break;
-            case FMI_INT32_INT32PARAMETER_IDX:
-                component->int32_vars[i] = 4;
-                break;
-            case FMI_INT32_INT32CALCULATEDPARAMETER_IDX:
-                component->int32_vars[i] = 20;
-                break;
-        }
-    }
-    for (i = 0; i<FMI_UINT16_VARS; i++) {
-        switch (i) {
-            case FMI_UINT16_UINT16INPUT_IDX:
-                component->uint16_vars[i] = 1;
-                break;
-            case FMI_UINT16_UINT16OUTPUT_IDX:
-                component->uint16_vars[i] = 4;
-                break;
-            case FMI_UINT16_UINT16CONSTANT_IDX:
-                component->uint16_vars[i] = 5;
-                break;
-            case FMI_UINT16_UINT16PARAMETER_IDX:
-                component->uint16_vars[i] = 4;
-                break;
-            case FMI_UINT16_UINT16CALCULATEDPARAMETER_IDX:
-                component->uint16_vars[i] = 20;
-                break;
-        }
-    }
-    for (i = 0; i<FMI_INT16_VARS; i++) {
-        switch (i) {
-            case FMI_INT16_INT16INPUT_IDX:
-                component->int16_vars[i] = 1;
-                break;
-            case FMI_INT16_INT16OUTPUT_IDX:
-                component->int16_vars[i] = 4;
-                break;
-            case FMI_INT16_INT16CONSTANT_IDX:
-                component->int16_vars[i] = 5;
-                break;
-            case FMI_INT16_INT16PARAMETER_IDX:
-                component->int16_vars[i] = 4;
-                break;
-            case FMI_INT16_INT16CALCULATEDPARAMETER_IDX:
-                component->int16_vars[i] = 20;
-                break;
-        }
-    }
-    for (i = 0; i<FMI_UINT8_VARS; i++) {
-        switch (i) {
-            case FMI_UINT8_UINT8INPUT_IDX:
-                component->uint8_vars[i] = 1;
-                break;
-            case FMI_UINT8_UINT8OUTPUT_IDX:
-                component->uint8_vars[i] = 4;
-                break;
-            case FMI_UINT8_UINT8CONSTANT_IDX:
-                component->uint8_vars[i] = 5;
-                break;
-            case FMI_UINT8_UINT8PARAMETER_IDX:
-                component->uint8_vars[i] = 4;
-                break;
-            case FMI_UINT8_UINT8CALCULATEDPARAMETER_IDX:
-                component->uint8_vars[i] = 20;
-                break;
-        }
-    }
-    for (i = 0; i<FMI_INT8_VARS; i++) {
-        switch (i) {
-            case FMI_INT8_INT8INPUT_IDX:
-                component->int8_vars[i] = 1;
-                break;
-            case FMI_INT8_INT8OUTPUT_IDX:
-                component->int8_vars[i] = 4;
-                break;
-            case FMI_INT8_INT8CONSTANT_IDX:
-                component->int8_vars[i] = 5;
-                break;
-            case FMI_INT8_INT8PARAMETER_IDX:
-                component->int8_vars[i] = 4;
-                break;
-            case FMI_INT8_INT8CALCULATEDPARAMETER_IDX:
-                component->int8_vars[i] = 20;
-                break;
-        }
-    }
-
-    /* Reals */
-    for (i = 0; i<FMI_FLOAT64_VARS; i++) {
-        switch (i) {
-            case FMI_FLOAT64_TIME_IDX:
-                component->float64_vars[i] = 0.0;
-                break;
-            case FMI_FLOAT64_FLOAT64INPUT_IDX:
-                component->float64_vars[i] = 1;
-                break;
-            case FMI_FLOAT64_FLOAT64OUTPUT_IDX:
-                component->float64_vars[i] = 4;
-                break;
-            case FMI_FLOAT64_FLOAT64CONSTANT_IDX:
-                component->float64_vars[i] = 5;
-                break;
-            case FMI_FLOAT64_FLOAT64PARAMETER_IDX:
-                component->float64_vars[i] = 4;
-                break;
-            case FMI_FLOAT64_FLOAT64CALCULATEDPARAMETER_IDX:
-                component->float64_vars[i] = 20;
-                break;
-        }
-    }
-    for (i = 0; i<FMI_FLOAT32_VARS; i++) {
-        switch (i) {
-            case FMI_FLOAT32_FLOAT32INPUT_IDX:
-                component->float32_vars[i] = 1;
-                break;
-            case FMI_FLOAT32_FLOAT32OUTPUT_IDX:
-                component->float32_vars[i] = 4;
-                break;
-            case FMI_FLOAT32_FLOAT32CONSTANT_IDX:
-                component->float32_vars[i] = 5;
-                break;
-            case FMI_FLOAT32_FLOAT32PARAMETER_IDX:
-                component->float32_vars[i] = 4;
-                break;
-            case FMI_FLOAT32_FLOAT32CALCULATEDPARAMETER_IDX:
-                component->float32_vars[i] = 20;
-                break;
-        }
-    }
-
-    /* Strings */
-    for (i = 0; i<FMI_STRING_VARS; i++) {
-        switch (i) {
-            case FMI_STRING_STRINGINPUT_IDX:
-                component->string_vars[i] = strdup("abcd");
-                break;
-            case FMI_STRING_STRINGOUTPUT_IDX:
-                component->string_vars[i] = strdup("abcdefgh");
-                break;
-            case FMI_STRING_STRINGCONSTANT_IDX:
-                component->string_vars[i] = strdup("ijkl");
-                break;
-            case FMI_STRING_STRINGPARAMETER_IDX:
-                component->string_vars[i] = strdup("efgh");
-                break;
-            case FMI_STRING_STRINGCALCULATEDPARAMETER_IDX:
-                component->string_vars[i] = strdup("efghijkl");
-                break;
-        }
-    }
-
-    /* Binaries */
-    for (i = 0; i<FMI_BINARY_VARS; i++) {
-        switch (i) {
-            case FMI_BINARY_BINARYCONSTANT_IDX:
-                component->binary_vars[i] = (my3Binary)strdup("\xBE\xEF");
-                component->binary_sizes[i] = strlen((char*)component->binary_vars[i]);
-                break;
-            case FMI_BINARY_BINARYPARAMETER_IDX:
-                component->binary_vars[i] = (my3Binary)strdup("\x1D\xE4");
-                component->binary_sizes[i] = strlen((char*)component->binary_vars[i]);
-                break;
-            case FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX:
-                component->binary_vars[i] = (my3Binary)strdup("\xA3\x0B");
-                component->binary_sizes[i] = strlen((char*)component->binary_vars[i]);
-                break;
-            default:
-                component->binary_vars[i] = NULL;
-                component->binary_sizes[i] = 0;
-                break;
-        }
-    }
-
-    return fmi3OK;
-}
-
 fmi3Status doInitCalc(SimpleVariableTest component)
 {
     DEBUGBREAK();
@@ -444,30 +180,6 @@ fmi3Status doInitCalc(SimpleVariableTest component)
             memcpy(component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX],component->binary_vars[FMI_BINARY_BINARYPARAMETER_IDX],component->binary_sizes[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]);
     } else
         component->binary_vars[FMI_BINARY_BINARYCALCULATEDPARAMETER_IDX]=NULL;
-
-    return fmi3OK;
-}
-
-fmi3Status doEnterInitializationMode(SimpleVariableTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
-{
-    component->last_time = startTime;
-    component->float64_vars[FMI_FLOAT64_TIME_IDX] = component->last_time;
-    component->init_mode = fmi3True;
-    doInitCalc(component);
-    return fmi3OK;
-}
-
-fmi3Status doExitInitializationMode(SimpleVariableTest component)
-{
-    component->init_mode = fmi3False;
-    return fmi3OK;
-}
-
-fmi3Status doCalc(SimpleVariableTest component, fmi3Float64 currentCommunicationPoint, fmi3Float64 communicationStepSize, fmi3Boolean noSetFMUStatePriorToCurrentPoint, fmi3Boolean* eventHandlingNeeded, fmi3Boolean* terminateSimulation, fmi3Boolean* earlyReturn, fmi3Float64* lastSuccessfulTime)
-{
-    DEBUGBREAK();
-
-    doInitCalc(component);
 
     component->boolean_vars[FMI_BOOLEAN_BOOLEANOUTPUT_IDX] =
         FMI_BOOLEAN_XOR(component->boolean_vars[FMI_BOOLEAN_BOOLEANPARAMETER_IDX],component->boolean_vars[FMI_BOOLEAN_BOOLEANINPUT_IDX]);
@@ -531,6 +243,263 @@ fmi3Status doCalc(SimpleVariableTest component, fmi3Float64 currentCommunication
             memcpy(component->binary_vars[FMI_BINARY_XOROUTPUT_IDX],component->binary_vars[FMI_BINARY_BINARYINPUT_IDX],component->binary_sizes[FMI_BINARY_XOROUTPUT_IDX]);
     } else
         component->binary_vars[FMI_BINARY_XOROUTPUT_IDX]=NULL;
+
+    return fmi3OK;
+}
+
+fmi3Status doInit(SimpleVariableTest component)
+{
+    size_t i;
+
+    DEBUGBREAK();
+
+    /* Booleans */
+    for (i = 0; i<FMI_BOOLEAN_VARS; i++) {
+        switch (i) {
+            case FMI_BOOLEAN_BOOLEANINPUT_IDX:
+            case FMI_BOOLEAN_BOOLEANCONSTANT_IDX:
+            case FMI_BOOLEAN_BOOLEANPARAMETER_IDX:
+                component->boolean_vars[i] = fmi3True;
+                break;
+            default:
+                component->boolean_vars[i] = fmi3False;
+                break;
+        }
+    }
+
+    /* Integers */
+    for (i = 0; i<FMI_UINT64_VARS; i++) {
+        switch (i) {
+            case FMI_UINT64_UINT64INPUT_IDX:
+                component->uint64_vars[i] = 1;
+                break;
+            case FMI_UINT64_UINT64CONSTANT_IDX:
+                component->uint64_vars[i] = 5;
+                break;
+            case FMI_UINT64_UINT64PARAMETER_IDX:
+                component->uint64_vars[i] = 4;
+                break;
+            default:
+                component->uint64_vars[i] = 0;
+                break;
+        }
+    }
+    for (i = 0; i<FMI_INT64_VARS; i++) {
+        switch (i) {
+            case FMI_INT64_INT64INPUT_IDX:
+                component->int64_vars[i] = 1;
+                break;
+            case FMI_INT64_INT64CONSTANT_IDX:
+                component->int64_vars[i] = 5;
+                break;
+            case FMI_INT64_INT64PARAMETER_IDX:
+                component->int64_vars[i] = 4;
+                break;
+            default:
+                component->int64_vars[i] = 0;
+                break;
+        }
+    }
+    for (i = 0; i<FMI_UINT32_VARS; i++) {
+        switch (i) {
+            case FMI_UINT32_UINT32INPUT_IDX:
+                component->uint32_vars[i] = 1;
+                break;
+            case FMI_UINT32_UINT32CONSTANT_IDX:
+                component->uint32_vars[i] = 5;
+                break;
+            case FMI_UINT32_UINT32PARAMETER_IDX:
+                component->uint32_vars[i] = 4;
+                break;
+            default:
+                component->uint32_vars[i] = 0;
+                break;
+        }
+    }
+    for (i = 0; i<FMI_INT32_VARS; i++) {
+        switch (i) {
+            case FMI_INT32_INT32INPUT_IDX:
+                component->int32_vars[i] = 1;
+                break;
+            case FMI_INT32_INT32CONSTANT_IDX:
+                component->int32_vars[i] = 5;
+                break;
+            case FMI_INT32_INT32PARAMETER_IDX:
+                component->int32_vars[i] = 4;
+                break;
+            default:
+                component->int32_vars[i] = 0;
+                break;
+        }
+    }
+    for (i = 0; i<FMI_UINT16_VARS; i++) {
+        switch (i) {
+            case FMI_UINT16_UINT16INPUT_IDX:
+                component->uint16_vars[i] = 1;
+                break;
+            case FMI_UINT16_UINT16CONSTANT_IDX:
+                component->uint16_vars[i] = 5;
+                break;
+            case FMI_UINT16_UINT16PARAMETER_IDX:
+                component->uint16_vars[i] = 4;
+                break;
+            default:
+                component->uint16_vars[i] = 0;
+                break;
+        }
+    }
+    for (i = 0; i<FMI_INT16_VARS; i++) {
+        switch (i) {
+            case FMI_INT16_INT16INPUT_IDX:
+                component->int16_vars[i] = 1;
+                break;
+            case FMI_INT16_INT16CONSTANT_IDX:
+                component->int16_vars[i] = 5;
+                break;
+            case FMI_INT16_INT16PARAMETER_IDX:
+                component->int16_vars[i] = 4;
+                break;
+            default:
+                component->int16_vars[i] = 0;
+                break;
+        }
+    }
+    for (i = 0; i<FMI_UINT8_VARS; i++) {
+        switch (i) {
+            case FMI_UINT8_UINT8INPUT_IDX:
+                component->uint8_vars[i] = 1;
+                break;
+            case FMI_UINT8_UINT8CONSTANT_IDX:
+                component->uint8_vars[i] = 5;
+                break;
+            case FMI_UINT8_UINT8PARAMETER_IDX:
+                component->uint8_vars[i] = 4;
+                break;
+            default:
+                component->uint8_vars[i] = 0;
+                break;
+        }
+    }
+    for (i = 0; i<FMI_INT8_VARS; i++) {
+        switch (i) {
+            case FMI_INT8_INT8INPUT_IDX:
+                component->int8_vars[i] = 1;
+                break;
+            case FMI_INT8_INT8CONSTANT_IDX:
+                component->int8_vars[i] = 5;
+                break;
+            case FMI_INT8_INT8PARAMETER_IDX:
+                component->int8_vars[i] = 4;
+                break;
+            default:
+                component->int8_vars[i] = 0;
+                break;
+        }
+    }
+
+    /* Reals */
+    for (i = 0; i<FMI_FLOAT64_VARS; i++) {
+        switch (i) {
+            case FMI_FLOAT64_TIME_IDX:
+                component->float64_vars[i] = 0.0;
+                break;
+            case FMI_FLOAT64_FLOAT64INPUT_IDX:
+                component->float64_vars[i] = 1;
+                break;
+            case FMI_FLOAT64_FLOAT64CONSTANT_IDX:
+                component->float64_vars[i] = 5;
+                break;
+            case FMI_FLOAT64_FLOAT64PARAMETER_IDX:
+                component->float64_vars[i] = 4;
+                break;
+            default:
+                component->float64_vars[i] = 0;
+                break;
+        }
+    }
+    for (i = 0; i<FMI_FLOAT32_VARS; i++) {
+        switch (i) {
+            case FMI_FLOAT32_FLOAT32INPUT_IDX:
+                component->float32_vars[i] = 1;
+                break;
+            case FMI_FLOAT32_FLOAT32CONSTANT_IDX:
+                component->float32_vars[i] = 5;
+                break;
+            case FMI_FLOAT32_FLOAT32PARAMETER_IDX:
+                component->float32_vars[i] = 4;
+                break;
+            default:
+                component->float32_vars[i] = 0;
+                break;
+        }
+    }
+
+    /* Strings */
+    for (i = 0; i<FMI_STRING_VARS; i++) {
+        switch (i) {
+            case FMI_STRING_STRINGINPUT_IDX:
+                component->string_vars[i] = strdup("abcd");
+                break;
+            case FMI_STRING_STRINGCONSTANT_IDX:
+                component->string_vars[i] = strdup("ijkl");
+                break;
+            case FMI_STRING_STRINGPARAMETER_IDX:
+                component->string_vars[i] = strdup("efgh");
+                break;
+            default:
+                component->string_vars[i] = NULL;
+                break;
+        }
+    }
+
+    /* Binaries */
+    for (i = 0; i<FMI_BINARY_VARS; i++) {
+        switch (i) {
+            case FMI_BINARY_BINARYCONSTANT_IDX:
+                component->binary_vars[i] = (my3Binary)strdup("\xBE\xEF");
+                component->binary_sizes[i] = strlen((char*)component->binary_vars[i]);
+                break;
+            case FMI_BINARY_BINARYPARAMETER_IDX:
+                component->binary_vars[i] = (my3Binary)strdup("\x1D\xE4");
+                component->binary_sizes[i] = strlen((char*)component->binary_vars[i]);
+                break;
+            default:
+                component->binary_vars[i] = NULL;
+                component->binary_sizes[i] = 0;
+                break;
+        }
+    }
+
+    return doInitCalc(component);
+}
+
+fmi3Status doEnterInitializationMode(SimpleVariableTest component, fmi3Boolean toleranceDefined, fmi3Float64 tolerance, fmi3Float64 startTime, fmi3Boolean stopTimeDefined, fmi3Float64 stopTime)
+{
+    DEBUGBREAK();
+
+    component->last_time = startTime;
+    component->float64_vars[FMI_FLOAT64_TIME_IDX] = component->last_time;
+    component->init_mode = fmi3True;
+
+    return doInitCalc(component);
+}
+
+fmi3Status doExitInitializationMode(SimpleVariableTest component)
+{
+    DEBUGBREAK();
+    
+    /* Outputs are recalculated eagerly when inputs or parameters change. */
+    component->init_mode = fmi3False;
+
+    return fmi3OK;
+}
+
+fmi3Status doCalc(SimpleVariableTest component, fmi3Float64 currentCommunicationPoint, fmi3Float64 communicationStepSize, fmi3Boolean noSetFMUStatePriorToCurrentPoint, fmi3Boolean* eventHandlingNeeded, fmi3Boolean* terminateSimulation, fmi3Boolean* earlyReturn, fmi3Float64* lastSuccessfulTime)
+{
+    DEBUGBREAK();
+
+    /* We use the same equations as in initialization mode */
+    doInitCalc(component);
 
     component->last_time=currentCommunicationPoint+communicationStepSize;
     component->float64_vars[FMI_FLOAT64_TIME_IDX] = component->last_time;
